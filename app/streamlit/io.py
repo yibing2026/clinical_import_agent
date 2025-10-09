@@ -16,7 +16,23 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import math
 from openai import OpenAI
 
-st.set_page_config(page_title="GeneT", layout="wide", page_icon="./logo.png")
+st.markdown("""
+<style>
+/* 1. 干掉右上 Deploy 按钮 */
+#MainMenu {visibility: hidden;}
+header {visibility: hidden;}
+
+/* 2. 统一字体与按钮圆角 */
+html, body, [class*="css"] {font-family: "Inter", sans-serif;}
+.stButton>button {border-radius: 12px; height: 3em; width: 100%;}
+
+/* 3. 表格隔行变色 */
+table {border-collapse: collapse;}
+tr:nth-child(even) {background-color: #f7f9fc;}
+</style>
+""", unsafe_allow_html=True)
+st.set_page_config(page_title="PMSEQ", layout="wide", page_icon="./logo.png")
+
 # TODO 执行 cd .\ganran\streamlit\web\
 # TODO 执行 streamlit run .\生信进报告出.py --server.port 8092
 # TODO 执行 streamlit run streamlit.py --server.address 0.0.0.0 --server.port 8092
@@ -33,27 +49,29 @@ result_queue = queue.Queue()
 
 
 def mysql():
-    # 连接到MySQL数据库的函数
-    db = pymysql.connect(
-        host="10.49.55.8",
-        port=8084,
-        user="root",
-        password="Hello,123",
-        database="ganran",
-    )
-    # cursor = db.cursor()
-    return db
+    # 连接到MySQL数据库的函数，添加超时处理
+    try:
+        db = pymysql.connect(
+            host="10.49.55.8",
+            port=8084,
+            user="root",
+            password="Hello,123",
+            database="ganran",
+            connect_timeout=10,  # 连接超时10秒
+            read_timeout=30,     # 读取超时30秒
+            write_timeout=30,    # 写入超时30秒
+        )
+        return db
+    except Exception as e:
+        print(f"MySQL连接失败: {e}")
+        return None
 
 
-# 初始化OpenAI客户端
+# 初始化OpenAI客户端 - 使用本地ollama提供的qwen3:32b
 client = OpenAI(
-    api_key="sk-4f7eb51fcc014bb1b0457e0c765ac776",
-    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+    api_key="ollama",  # ollama不需要真实的API key
+    base_url="http://localhost:11434/v1",
 )
-# client = OpenAI(
-#     api_key="deFY5fD568KHo2MTNmHKuhj5dyhXwcKU",
-#     base_url="http://10.49.55.11:8080/v1",
-# )
 dingzhiMap = {
     "FC_ascitesD": "FC_ascites",
     "FC_ascitesR": "FC_ascites",
@@ -173,6 +191,9 @@ def save_data(table, type, df, sample):
         db = None
         cursor = None
         db = mysql()
+        if db is None:
+            print(f"MySQL连接失败，跳过保存数据到{table}")
+            return
         cursor = db.cursor()
         # 判断样本编号是否已经存在
         if table == pathogen_table:
@@ -231,6 +252,9 @@ def update_data(table, df, sample):
         db = None
         cursor = None
         db = mysql()
+        if db is None:
+            print(f"MySQL连接失败，跳过更新数据到{table}")
+            return
         cursor = db.cursor()
         cols = "`, `".join(df.columns)
         for _, row in df.iterrows():
@@ -346,6 +370,9 @@ def process_info(tar, member, chipNo, laneNo):
         db = None
         cursor = None
         db = mysql()
+        if db is None:
+            print(f"MySQL连接失败，跳过处理信息 {member.name}")
+            return
         cursor = db.cursor()
         # 处理每行数据
         for _, row in df.iterrows():
@@ -390,6 +417,9 @@ def process_info(tar, member, chipNo, laneNo):
 
 def process_zhikong(Chip, Lane, uuidList):
     db = mysql()
+    if db is None:
+        print(f"MySQL连接失败，跳过处理质控信息")
+        return
     cursor = db.cursor(pymysql.cursors.DictCursor)
     for uuid in uuidList:
         cursor.execute(
@@ -409,6 +439,65 @@ def process_zhikong(Chip, Lane, uuidList):
 
 def process_uuid(uuid):
     db = mysql()
+    if db is None:
+        print(f"MySQL连接失败，跳过处理UUID {uuid}")
+        # 当MySQL不可用时，创建模拟数据以继续执行模型识别
+        message_queue.put(
+            {
+                "UUID": uuid,
+                "患者信息": {
+                    "样本类型": "未知",
+                    "年龄": "未知",
+                    "性别": "未知",
+                    "临床表型": "未知",
+                    "医生诊断": "未知",
+                    "抗感染药物": "未知",
+                    "送样类型": "未知",
+                    "测序内容": "未知"
+                },
+                "Sample": uuid,
+                "data": {
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "请你扮演一个感染病分析师，结合患者的临床表型，通过分析患者体液内病原的基因组下一代测序（Next-Generation Sequencing, NGS）数据，找到可能导致患者临床表型的病原。病原可能存在4种类型：细菌(bac)、真菌(fungi)、寄生虫(parasite)和病毒(virus)。",
+                        },
+                        {
+                            "role": "user",
+                            "content": "由于无法访问数据库，无法获取详细的病原信息。请基于一般医学知识进行分析。",
+                        },
+                        {
+                            "role": "assistant",
+                            "content": "自动化判断结果为：不确定。",
+                        },
+                        {
+                            "role": "user",
+                            "content": "患者信息为：未知。病原的致病信息为：未知。实验过程中引入的背景病原与患者临床表型无关，请结合患者的临床信息与病原的致病信息，分析出该病原是否导致患者的临床表型，请回答：无害、背景或有害。",
+                        },
+                    ],
+                    "UUID": uuid,
+                    "Latin": "Unknown",
+                    "Chinese": "未知病原",
+                    "Flag": "不确定",
+                    "属排名": 0,
+                    "种排名": 0,
+                    "Chip": "Unknown",
+                    "Lane": "Unknown",
+                    "Sample": uuid,
+                    "type": "unknown",
+                    "StypeChinese": "未知",
+                    "是否定植": "不确定",
+                    "是否有阴控": "无",
+                    "阴控检出个数": 0,
+                    "是否有表型": "否",
+                    "病原信息": "未知",
+                    "检出序列数": 0,
+                    "丰度": 0,
+                    "G_MRN": 0,
+                },
+            }
+        )
+        return
     cursor = db.cursor(pymysql.cursors.DictCursor)
     # 选出数据集
     cursor.execute(
@@ -838,52 +927,67 @@ if process_button and uploaded_file:
         st.error(f"读取文件失败，错误信息: {e}")
     phenotype_content = ""
     db = mysql()
-    cursor = db.cursor(pymysql.cursors.DictCursor)
-    # # 展示送检信息
-    st.markdown(
-        "<h1 style='font-size: 36px; color: black;'>送检信息</h1>",
-        unsafe_allow_html=True,
-    )
-    cursor.execute(
-        f"SELECT Stype, StypeChinese, Atype, Gender, Age, Symptom, Diagnose, AntiInfectiveDrugs FROM {sample_table} WHERE UUID = '{uuidList[0]}' LIMIT 1"
-    )
-    task = cursor.fetchone()
-    patientInfo = {
-        "性别": task["Gender"],
-        "年龄": task["Age"],
-        "送样类型": task["StypeChinese"],
-        "临床表型": string(task["Symptom"]) + string(task["Diagnose"]),
-        "抗感染药物使用": task["AntiInfectiveDrugs"],
-        "测序类型": task["Atype"],
-    }
-    # 创建 DataFrame，第一行是 key，第二行是 value
-    df = pd.DataFrame([patientInfo])
-    # 使用 streamlit 显示 DataFrame
-    st.dataframe(df, hide_index=True)
-    # 展示病原信息
-    time.sleep(1)
-    st.markdown(
-        "<h1 style='font-size: 36px; color: black;'>病原信息</h1>",
-        unsafe_allow_html=True,
-    )
-    cursor.execute(
-        f"SELECT type, COUNT(*) AS count FROM {pathogen_table} WHERE UUID = '{uuidList[0]}' GROUP BY `type` ORDER BY `type` asc"
-    )
-    jianchu_list = cursor.fetchall()
-    jianchuList = []
-    for jianchu in jianchu_list:
-        jianchuList.append(f'{typeMap.get(jianchu["type"])} {jianchu["count"]} 种')
-    st.markdown(
-        f"<h1 style='font-size: 18px; color: black;'>检出 {'，'.join(jianchuList)}</h1>",
-        unsafe_allow_html=True,
-    )
-    # 创建 DataFrame，第一行是 key，第二行是 value
-    df = pd.read_sql(
-        f"SELECT pathogen.type AS 类型, pathogen.Latin AS 拉丁名, pathogen.Chinese 中文名, pathogen.CovRate AS 覆盖率, pathogen.Latin_smrn 序列数, pathogen.Latin_Re_Abu AS 相对丰度, pathogen.Depth_Ratio AS 深度比, pathogen.Shannon_index AS 分布熵值, anno.Description AS 病原描述 FROM {pathogen_table} AS pathogen LEFT JOIN anno ON pathogen.LatinID = anno.NameID WHERE pathogen.UUID = '{uuidList[0]}'",
-        db,
-    )
-    # 使用 streamlit 显示 DataFrame
-    st.dataframe(df, hide_index=True)
+    if db is None:
+        st.warning("⚠️ 无法访问MySQL数据库，将跳过数据库查询步骤，直接进入模型识别环节")
+        # 当MySQL不可用时，显示基本信息和提示
+        st.markdown(
+            "<h1 style='font-size: 36px; color: black;'>送检信息</h1>",
+            unsafe_allow_html=True,
+        )
+        st.info("由于无法访问数据库，无法显示详细的送检信息")
+        
+        st.markdown(
+            "<h1 style='font-size: 36px; color: black;'>病原信息</h1>",
+            unsafe_allow_html=True,
+        )
+        st.info("由于无法访问数据库，无法显示详细的病原信息")
+    else:
+        cursor = db.cursor(pymysql.cursors.DictCursor)
+        # # 展示送检信息
+        st.markdown(
+            "<h1 style='font-size: 36px; color: black;'>送检信息</h1>",
+            unsafe_allow_html=True,
+        )
+        cursor.execute(
+            f"SELECT Stype, StypeChinese, Atype, Gender, Age, Symptom, Diagnose, AntiInfectiveDrugs FROM {sample_table} WHERE UUID = '{uuidList[0]}' LIMIT 1"
+        )
+        task = cursor.fetchone()
+        patientInfo = {
+            "性别": task["Gender"],
+            "年龄": task["Age"],
+            "送样类型": task["StypeChinese"],
+            "临床表型": string(task["Symptom"]) + string(task["Diagnose"]),
+            "抗感染药物使用": task["AntiInfectiveDrugs"],
+            "测序类型": task["Atype"],
+        }
+        # 创建 DataFrame，第一行是 key，第二行是 value
+        df = pd.DataFrame([patientInfo])
+        # 使用 streamlit 显示 DataFrame
+        st.dataframe(df, hide_index=True)
+        # 展示病原信息
+        time.sleep(1)
+        st.markdown(
+            "<h1 style='font-size: 36px; color: black;'>病原信息</h1>",
+            unsafe_allow_html=True,
+        )
+        cursor.execute(
+            f"SELECT type, COUNT(*) AS count FROM {pathogen_table} WHERE UUID = '{uuidList[0]}' GROUP BY `type` ORDER BY `type` asc"
+        )
+        jianchu_list = cursor.fetchall()
+        jianchuList = []
+        for jianchu in jianchu_list:
+            jianchuList.append(f'{typeMap.get(jianchu["type"])} {jianchu["count"]} 种')
+        st.markdown(
+            f"<h1 style='font-size: 18px; color: black;'>检出 {'，'.join(jianchuList)}</h1>",
+            unsafe_allow_html=True,
+        )
+        # 创建 DataFrame，第一行是 key，第二行是 value
+        df = pd.read_sql(
+            f"SELECT pathogen.type AS 类型, pathogen.Latin AS 拉丁名, pathogen.Chinese 中文名, pathogen.CovRate AS 覆盖率, pathogen.Latin_smrn 序列数, pathogen.Latin_Re_Abu AS 相对丰度, pathogen.Depth_Ratio AS 深度比, pathogen.Shannon_index AS 分布熵值, anno.Description AS 病原描述 FROM {pathogen_table} AS pathogen LEFT JOIN anno ON pathogen.LatinID = anno.NameID WHERE pathogen.UUID = '{uuidList[0]}'",
+            db,
+        )
+        # 使用 streamlit 显示 DataFrame
+        st.dataframe(df, hide_index=True)
     # 等待患者临床信息
     time.sleep(1)
     st.markdown(
@@ -975,24 +1079,29 @@ if process_button and uploaded_file:
     columns = ["类型", "病原", "概率", "病原信息", "毒力", "耐药"]
     df = pd.DataFrame(columns=columns)
     # 补充毒力和耐药信息
-    for response in youhaiList:
-        data = response["data"]
-        cursor.execute(
-            f"SELECT Description FROM duli WHERE Latin = '{data['Latin']}' LIMIT 1"
-        )
-        result = cursor.fetchone()
-        if result:
-            response["毒力"] = result["Description"]
-        else:
-            response["毒力"] = None  # 或者设置一个默认值
-        cursor.execute(
-            f"SELECT Description FROM naiyao WHERE Latin = '{data['Latin']}' LIMIT 1"
-        )
-        result = cursor.fetchone()
-        if result:
-            response["耐药"] = result["Description"]
-        else:
-            response["耐药"] = None  # 或者设置一个默认值
+    if db is not None:
+        for response in youhaiList:
+            data = response["data"]
+            cursor.execute(
+                f"SELECT Description FROM duli WHERE Latin = '{data['Latin']}' LIMIT 1"
+            )
+            result = cursor.fetchone()
+            if result:
+                response["毒力"] = result["Description"]
+            else:
+                response["毒力"] = None  # 或者设置一个默认值
+            cursor.execute(
+                f"SELECT Description FROM naiyao WHERE Latin = '{data['Latin']}' LIMIT 1"
+            )
+            result = cursor.fetchone()
+            if result:
+                response["耐药"] = result["Description"]
+            else:
+                response["耐药"] = None  # 或者设置一个默认值
+    else:
+        for response in youhaiList:
+            response["毒力"] = "未知"
+            response["耐药"] = "未知"
     # 填充 DataFrame
     for response in youhaiList:
         data = response["data"]
@@ -1056,7 +1165,7 @@ if process_button and uploaded_file:
             prompt = json.dumps(row_dict, ensure_ascii=False, cls=DateTimeEncoder)
             # 创建聊天完成请求
             completion = client.chat.completions.create(
-                model="qwq-32b",
+                model="qwen3:32b",
                 # model="deepseek-r1",
                 messages=[
                     {
@@ -1112,8 +1221,9 @@ if process_button and uploaded_file:
     # 记录耗时
     endTime = datetime.now()
     print(f"消耗：{(endTime - startTime).seconds}s")
-    cursor.close()
-    db.close()
+    if db is not None:
+        cursor.close()
+        db.close()
     st.stop()
 
     st.session_state.patient_phenotype = phenotype_content
