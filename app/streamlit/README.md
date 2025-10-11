@@ -9,6 +9,6 @@ mamba activate streamlit
 
 run
 ```bash
-streamlit run io.py
+streamlit run io.py --server.port 18091
 
 ```
