@@ -1,0 +1,260 @@
+---
+title: "test"
+author: "fangchao"
+date: "2025-11-04"
+output: 
+  html_document: 
+    toc: true
+    fig_caption: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+do.write <- FALSE
+
+library(dplyr)
+library(ggplot2)
+library(reshape2)
+library(ggpubr)
+```
+
+# Connect to DB
+Requirements:  
+
+- dotenv: `install.packages("dotenv")`
+- DBI: `install.packages("DBI")`
+- RMySQL: `install.packages("RMySQL")`
+
+save authentications into `.env`
+
+
+```{r}
+library(DBI)
+library(RMySQL)
+library(dotenv)
+
+# 加载.env文件
+dotenv::load_dot_env()
+
+# 从环境变量中读取数据库凭证
+db_user <- Sys.getenv("DB_USER")
+db_password <- Sys.getenv("DB_PASSWORD")
+db_host <- Sys.getenv("DB_HOST")
+db_port <- Sys.getenv("DB_PORT")
+db_name <- Sys.getenv("DB_NAME")
+
+# 连接数据库
+con <- dbConnect(MySQL(), 
+                 dbname = db_name, 
+                 host = db_host,
+                 port = as.numeric(db_port),
+                 user = db_user, 
+                 password = db_password,
+                 ssl.model="DISABLED")
+```
+
+
+### 列出表名
+```{r}
+# 获取数据库中的表名
+tables <- dbGetQuery(con,"SHOW TABLES")
+print(tables)
+
+```
+
+预览几个表
+
+
+```{r}
+dbGetQuery(con, "SELECT COUNT(*) FROM pathogen")
+dbGetQuery(con, "SELECT * FROM pathogen LIMIT 10")
+dbGetQuery(con, "SELECT COUNT(DISTINCT UUID) FROM pathogen")
+```
+pathogen_bgi
+```{r}
+bgi_patho300  <- dbGetQuery(con, "SELECT * FROM pathogen LIMIT 300")
+bgi_anno300   <- dbGetQuery(con, "SELECT * FROM anno LIMIT 300")
+bgi_sample300 <- dbGetQuery(con, "SELECT * FROM sample LIMIT 300")
+
+dbGetQuery(con, "SELECT COUNT(DISTINCT UUID) FROM pathogen")
+
+dbGetQuery(con, "SELECT COUNT(DISTINCT UUID) FROM sample")
+
+```
+
+pathogen_renji
+```{r}
+path10 <- dbGetQuery(con, "SELECT * FROM pathogen_renji LIMIT 10")
+path10
+```
+
+```{r}
+dbGetQuery(con, "SELECT COUNT(*) FROM test_renji")
+dbGetQuery(con, "SELECT * FROM test_renji LIMIT 10")
+```
+
+### 拉取数据
+```{r}
+# 获取表中的值分布
+value_distribution <- dbGetQuery(con, "SELECT Label, COUNT(*) FROM pathogen_renji_bak GROUP BY Label")
+print(value_distribution)
+```
+```{r}
+# If exists test_renji.df.RData, load it, other wise, query from DB and save it.
+if(file.exists("./myqx_renji.df.RData")){
+  load("./myqx_renji.df.RData")
+  load("../Renji-251001/test_renji.df.RData")
+  load("./myqx_renji_bak.df")
+} else {
+  # 将con中的表test_renji中的id,UUID,Flag,Label保存到变量 test_renji.df 中
+  myqx_renji.df <- 
+    dbGetQuery(con, "SELECT * FROM test_renji WHERE dataSet = 'mianyi1534'")
+
+  myqx_plus_renji.df <- 
+    dbGetQuery(con, "SELECT * FROM test_renji WHERE dataSet = 'linchuangMianyi1062'")
+  save(myqx_renji.df,myqx_plus_renji.df,file="./myqx_renji.df.RData")
+}
+
+  myqx_renji_bak.df <- 
+    dbGetQuery(con, "SELECT * FROM pathogen_renji_bak")
+  save(myqx_renji_bak.df,file = "myqx_renji_bak.df")
+
+test_renji.df <- rbind(
+  test_renji.df,myqx_renji.df,myqx_plus_renji.df
+)
+```
+
+# backup to postres
+```{r}
+# install.packages("RPostgres")
+library(DBI)
+library(RPostgres)
+# 连接数据库
+con2 <- dbConnect(
+  RPostgres::Postgres(),
+  dbname = Sys.getenv("PD_NAME"),     # PostgreSQL 数据库名
+  host = Sys.getenv("PD_HOST"),         # 例如 "localhost"
+  port = Sys.getenv("PD_PORT"),  # 默认 5432
+  user = Sys.getenv("PD_USER"),
+  password = Sys.getenv("PD_PASSWORD")
+)
+```
+
+迁移pathogen
+```{r}
+# 从 MySQL 读取数据
+patho <- dbReadTable(con, "pathogen")
+
+tbl_name <- "pathogen"
+
+# 第一步：获取表结构（只读一行来推断 schema）
+sample_df <- dbGetQuery(con, paste0("SELECT * FROM ", tbl_name, " LIMIT 1"))
+
+# 在 PostgreSQL 中创建空表（保留结构）
+dbWriteTable(con2, tbl_name, sample_df[0, ], overwrite = TRUE, row.names = FALSE)
+
+# 第二步：分块迁移数据
+chunk_size <- 10000  # 每次读 1 万行（根据内存调整）
+offset <- 0
+
+repeat {
+  cat("Reading rows", offset + 1, "to", offset + chunk_size, "\n")
+  
+  # sql <- paste0("SELECT * FROM ", tbl_name, " LIMIT ", chunk_size, " OFFSET ", offset)
+  
+  # chunk <- dbGetQuery(con1, sql)
+  
+  chunk <- patho[1:chunk_size + offset,  ]
+  
+  if (nrow(chunk) == 0) break  # 无更多数据
+  
+  # 追加写入 PostgreSQL
+  dbAppendTable(con2, tbl_name, chunk)
+  
+  offset <- offset + chunk_size
+  
+  # 可选：强制垃圾回收
+  gc()
+}
+
+```
+
+
+迁移sample
+```{r}
+# 从 MySQL 读取数据
+#patho <- dbReadTable(con, "sample")
+
+tbl_name <- "sample"
+
+# 第一步：获取表结构（只读一行来推断 schema）
+sample_df <- dbGetQuery(con, paste0("SELECT * FROM ", tbl_name, " LIMIT 1"))
+
+# 在 PostgreSQL 中创建空表（保留结构）
+dbWriteTable(con2, tbl_name, sample_df[0, ], overwrite = TRUE, row.names = FALSE)
+
+# 第二步：分块迁移数据
+chunk_size <- 10000  # 每次读 1 万行（根据内存调整）
+offset <- 0
+
+repeat {
+  cat("Reading rows", offset + 1, "to", offset + chunk_size, "\n")
+  
+  sql <- paste0("SELECT * FROM ", tbl_name, " LIMIT ", chunk_size, " OFFSET ", offset)
+  
+  chunk <- dbGetQuery(con, sql)
+  
+  #chunk <- patho[1:chunk_size + offset,  ]
+  
+  if (nrow(chunk) == 0) break  # 无更多数据
+  
+  # 追加写入 PostgreSQL
+  dbAppendTable(con2, tbl_name, chunk)
+  
+  offset <- offset + chunk_size
+  
+  # 可选：强制垃圾回收
+  gc()
+}
+
+```
+
+迁移anno
+```{r}
+# 从 MySQL 读取数据
+#patho <- dbReadTable(con, "sample")
+
+tbl_name <- "anno"
+
+# 第一步：获取表结构（只读一行来推断 schema）
+sample_df <- dbGetQuery(con, paste0("SELECT * FROM ", tbl_name, " LIMIT 1"))
+
+# 在 PostgreSQL 中创建空表（保留结构）
+dbWriteTable(con2, tbl_name, sample_df[0, ], overwrite = TRUE, row.names = FALSE)
+
+# 第二步：分块迁移数据
+chunk_size <- 10000  # 每次读 1 万行（根据内存调整）
+offset <- 0
+
+repeat {
+  cat("Reading rows", offset + 1, "to", offset + chunk_size, "\n")
+  
+  sql <- paste0("SELECT * FROM ", tbl_name, " LIMIT ", chunk_size, " OFFSET ", offset)
+  
+  chunk <- dbGetQuery(con, sql)
+  
+  #chunk <- patho[1:chunk_size + offset,  ]
+  
+  if (nrow(chunk) == 0) break  # 无更多数据
+  
+  # 追加写入 PostgreSQL
+  dbAppendTable(con2, tbl_name, chunk)
+  
+  offset <- offset + chunk_size
+  
+  # 可选：强制垃圾回收
+  gc()
+}
+
+```
