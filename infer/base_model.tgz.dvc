@@ -1,0 +1,5 @@
+outs:
+- md5: a0a7bbb966169c8bf9823a06a4892eb4
+  size: 27774310197
+  hash: md5
+  path: base_model.tgz

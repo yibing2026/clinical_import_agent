@@ -1,0 +1,5 @@
+outs:
+- md5: 181e987a162baaa448041d4aea0efd46
+  size: 243418486
+  hash: md5
+  path: lora_model.tgz
