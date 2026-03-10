@@ -19,7 +19,7 @@ library(reshape2)
 library(ggpubr)
 ```
 
-# Connect to DB
+# Connect to DB(MySQL)
 Requirements:  
 
 - dotenv: `install.packages("dotenv")`
@@ -127,14 +127,25 @@ test_renji.df <- rbind(
 
 # backup to postres
 ```{r}
+  export LDFLAGS="-L/opt/homebrew/opt/libpq/lib"
+  export CPPFLAGS="-I/opt/homebrew/opt/libpq/include"
+  
+Sys.setenv(
+  LDFLAGS="-L/opt/homebrew/opt/libpq/lib",
+  CPPFLAGS="-I/opt/homebrew/opt/libpq/include",
+  PKG_CONFIG_PATH="/opt/homebrew/opt/libpq/lib/pkgconfig"
+           )
 # install.packages("RPostgres")
 library(DBI)
 library(RPostgres)
 # 连接数据库
+
+Sys.getenv("PD_NAME")
+
 con2 <- dbConnect(
   RPostgres::Postgres(),
   dbname = Sys.getenv("PD_NAME"),     # PostgreSQL 数据库名
-  host = Sys.getenv("PD_HOST"),         # 例如 "localhost"
+  host = Sys.getenv("116.30.251.198"),    
   port = Sys.getenv("PD_PORT"),  # 默认 5432
   user = Sys.getenv("PD_USER"),
   password = Sys.getenv("PD_PASSWORD")
@@ -181,7 +192,7 @@ repeat {
 ```
 
 
-迁移sample
+## 迁移sample
 ```{r}
 # 从 MySQL 读取数据
 #patho <- dbReadTable(con, "sample")
@@ -250,6 +261,137 @@ repeat {
   
   # 追加写入 PostgreSQL
   dbAppendTable(con2, tbl_name, chunk)
+  
+  offset <- offset + chunk_size
+  
+  # 可选：强制垃圾回收
+  gc()
+}
+
+```
+
+# Renji backup  to postres
+
+##  Connect to DB(Postgres)
+
+```{r}
+# install.packages("RPostgres")
+library(DBI)
+library(RPostgres)
+# 连接数据库
+Sys.getenv("PD_HOST")
+con2 <- dbConnect(
+  RPostgres::Postgres(),
+  dbname = "PMAID-RJ",     # PostgreSQL 数据库名
+  host = "nas.biochao.cc",         # 例如 "localhost"
+  port = Sys.getenv("PD_PORT"),  # 默认 5432
+  user = Sys.getenv("PD_USER"),
+  password = Sys.getenv("PD_PASSWORD")
+)
+```
+
+
+先看下新数据库的已有表
+```{r}
+tables <- dbListTables(con2)
+print(tables)
+
+```
+
+观察pathogen_renji的训练数据
+```{r}
+dbGetQuery(con, "SELECT COUNT(*) FROM pathogen_renji_bak")
+dbGetQuery(con, "SELECT * FROM pathogen_renji_bak LIMIT 10")
+dbGetQuery(con, "SELECT COUNT(DISTINCT UUID) FROM pathogen_renji_bak")
+
+```
+```{r}
+dbGetQuery(con, "SELECT COUNT(*) FROM sample_renji_bak")
+```
+
+
+## 迁移pathogen
+
+
+```{r}
+# 从 MySQL 读取数据
+patho <- dbReadTable(con, "pathogen_renji_bak")
+
+tbl_name <- "pathogen_renji_bak"
+
+```
+
+
+```{r}
+# 第一步：获取表结构（只读一行来推断 schema）
+sample_df <- dbGetQuery(con, paste0("SELECT * FROM ", tbl_name, " LIMIT 1"))
+
+tbl_name2 <- "pathogen"
+# 在 PostgreSQL 中创建空表（保留结构）
+dbWriteTable(con2, tbl_name2, sample_df[0, ], overwrite = TRUE, row.names = FALSE)
+
+# 第二步：分块迁移数据
+chunk_size <- 10000  # 每次读 1 万行（根据内存调整）
+offset <- 0
+
+repeat {
+  cat("Reading rows", offset + 1, "to", offset + chunk_size, "\n")
+  
+  # sql <- paste0("SELECT * FROM ", tbl_name, " LIMIT ", chunk_size, " OFFSET ", offset)
+  
+  # chunk <- dbGetQuery(con1, sql)
+  
+  chunk <- patho[1:chunk_size + offset,  ]
+  
+  if (nrow(chunk) == 0) break  # 无更多数据
+  
+  # 追加写入 PostgreSQL
+  dbAppendTable(con2, tbl_name2, chunk)
+  
+  offset <- offset + chunk_size
+  
+  # 可选：强制垃圾回收
+  gc()
+}
+
+```
+
+
+## 迁移sample
+```{r}
+
+dbGetQuery(con, "SELECT COUNT(*) FROM sample_renji_bak")
+```
+
+```{r}
+# 从 MySQL 读取数据
+#patho <- dbReadTable(con, "sample")
+
+tbl_name <- "sample_renji_bak"
+
+# 第一步：获取表结构（只读一行来推断 schema）
+sample_df <- dbGetQuery(con, paste0("SELECT * FROM ",tbl_name, " LIMIT 1"))
+
+# 在 PostgreSQL 中创建空表（保留结构）
+dbWriteTable(con2, "sample", sample_df[0, ], overwrite = TRUE, row.names = FALSE)
+
+# 第二步：分块迁移数据
+chunk_size <- 10000  # 每次读 1 万行（根据内存调整）
+offset <- 0
+
+repeat {
+  cat("Reading rows", offset + 1, "to", offset + chunk_size, "\n")
+  
+  sql <- paste0("SELECT * FROM ", tbl_name, " LIMIT ", chunk_size, " OFFSET ", offset)
+  
+  chunk <- dbGetQuery(con, sql)
+  
+  #chunk <- patho[1:chunk_size + offset,  ]
+  
+  if (nrow(chunk) == 0) break  # 无更多数据
+  
+  # 追加写入 PostgreSQL
+  dbAppendTable(con2, "sample", chunk)
   
   offset <- offset + chunk_size
   
