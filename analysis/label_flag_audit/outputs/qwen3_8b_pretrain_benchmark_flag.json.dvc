@@ -1,0 +1,5 @@
+outs:
+- md5: 216b6901b400ac28826a3dd9b54584fb
+  size: 1087
+  hash: md5
+  path: qwen3_8b_pretrain_benchmark_flag.json
