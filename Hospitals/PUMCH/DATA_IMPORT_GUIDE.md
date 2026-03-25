@@ -34,10 +34,10 @@
 
 ### 3.1 环境变量（.env）
 ```
-PD_USER=bot
-PD_PASSWORD=870c156ec4081cbbc7a2a9ac
-PD_HOST=nas.biochao.cc
-PD_PORT=5432
+PD_USER=*
+PD_PASSWORD=*
+PD_HOST=*
+PD_PORT=*
 PD_NAME=PMAID-PUMCH
 ```
 
