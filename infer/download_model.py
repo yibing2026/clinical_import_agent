@@ -1,59 +1,105 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-ModelScope 下载 Qwen3-8B 模型的脚本
-运行环境：pmaid 账户下的 swift-env Conda 环境
-"""
-import os
-import sys
-from modelscope.hub.snapshot_download import snapshot_download
-from modelscope.utils.constant import ModelFile
+"""Download Qwen-family models into the local model directory."""
 
-def download_qwen3_8b(save_dir: str, model_id: str = 'qwen/Qwen3-8B'):
-    """
-    下载 Qwen3-8B 模型到指定目录
-    
-    Args:
-        save_dir: 模型保存路径（如 /home/pmaid/models/Qwen3-8B）
-        model_id: ModelScope 上的模型 ID，Qwen3-8B 官方 ID 为 qwen/Qwen3-8B
-    """
-    # 检查保存目录，不存在则创建
-    os.makedirs(save_dir, exist_ok=True)
-    print(f"开始下载 Qwen3-8B 模型，保存路径：{save_dir}")
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_MODEL_ID = "Qwen/Qwen3.5-9B"
+DEFAULT_TARGET_DIR = PROJECT_ROOT / "model" / "Qwen3.5-9B"
+DEFAULT_SOURCE = "modelscope"
+DEFAULT_REVISIONS = {
+    "huggingface": "main",
+    "modelscope": "master",
+}
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Download a Qwen model for PMAID.")
+    parser.add_argument(
+        "--model-id",
+        default=DEFAULT_MODEL_ID,
+        help="Model identifier, for example Qwen/Qwen3.5-9B.",
+    )
+    parser.add_argument(
+        "--target-dir",
+        default=str(DEFAULT_TARGET_DIR),
+        help="Local directory where the model files will be stored.",
+    )
+    parser.add_argument(
+        "--source",
+        choices=("huggingface", "modelscope"),
+        default=DEFAULT_SOURCE,
+        help="Download source.",
+    )
+    parser.add_argument(
+        "--revision",
+        default=None,
+        help="Model revision or branch name. Defaults to a source-specific value.",
+    )
+    return parser.parse_args()
+
+
+def download_from_huggingface(model_id: str, target_dir: Path, revision: str) -> None:
+    from huggingface_hub import snapshot_download
+
+    snapshot_download(
+        repo_id=model_id,
+        revision=revision,
+        local_dir=str(target_dir),
+        resume_download=True,
+    )
+
+
+def download_from_modelscope(model_id: str, target_dir: Path, revision: str) -> None:
+    from modelscope.hub.snapshot_download import snapshot_download
+
+    snapshot_download(
+        model_id=model_id,
+        local_dir=str(target_dir),
+        revision=revision,
+    )
+
+
+def validate_download(target_dir: Path) -> list[str]:
+    required_files = [
+        target_dir / "config.json",
+        target_dir / "tokenizer_config.json",
+    ]
+    return [str(path) for path in required_files if not path.exists()]
+
+
+def main() -> int:
+    args = parse_args()
+    target_dir = Path(args.target_dir).expanduser().resolve()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    revision = args.revision or DEFAULT_REVISIONS[args.source]
+
+    print(f"Downloading {args.model_id} from {args.source} ({revision}) into {target_dir}")
 
     try:
-        # 核心下载函数
-        # 参数说明：
-        # - model_id: 模型在 ModelScope 的唯一标识
-        # - cache_dir: 模型保存目录
-        # - revision: 模型版本（默认最新）
-        # - ignore_file_pattern: 忽略不需要的文件（可选）
-        snapshot_download(
-            model_id=model_id,
-            cache_dir=save_dir,
-            revision='master',
-            # 可选：忽略大文件校验（加速下载），如需完整下载可注释该行
-            # ignore_file_pattern=['*.bin', '*.safetensors']
-        )
-        
-        # 验证关键文件是否下载成功
-        key_files = [
-            os.path.join(save_dir, model_id, 'config.json'),
-            os.path.join(save_dir, model_id, 'model.safetensors.index.json')
-        ]
-        missing_files = [f for f in key_files if not os.path.exists(f)]
-        if missing_files:
-            print(f"警告：以下关键文件未下载完成：{missing_files}")
+        if args.source == "huggingface":
+            download_from_huggingface(args.model_id, target_dir, revision)
         else:
-            print("✅ Qwen3-8B 模型下载完成！")
-            print(f"模型完整路径：{os.path.join(save_dir, model_id)}")
-    
-    except Exception as e:
-        print(f"❌ 下载失败：{str(e)}")
-        sys.exit(1)
+            download_from_modelscope(args.model_id, target_dir, revision)
+    except Exception as exc:
+        print(f"Download failed: {exc}", file=sys.stderr)
+        return 1
 
-if __name__ == '__main__':
-    # 配置模型保存路径（建议放在 pmaid 账户家目录下）
-    MODEL_SAVE_DIR = "/home/pmaid/models"  # 可根据需要修改
-    # 执行下载
-    download_qwen3_8b(save_dir=MODEL_SAVE_DIR)
+    missing = validate_download(target_dir)
+    if missing:
+        print("Download finished, but some expected files are missing:", file=sys.stderr)
+        for path in missing:
+            print(f"  - {path}", file=sys.stderr)
+        return 2
+
+    print("Download completed successfully.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
