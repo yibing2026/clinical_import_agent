@@ -1,0 +1,6 @@
+outs:
+- md5: db42cd02e16e99034b4603acfbc7c3c6.dir
+  size: 314901970
+  nfiles: 58
+  hash: md5
+  path: qwen3_8b_pretrain

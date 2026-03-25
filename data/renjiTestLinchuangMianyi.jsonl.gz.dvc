@@ -1,0 +1,5 @@
+outs:
+- md5: eddf47ee37a86f4163638a2eff0fc562
+  size: 42267452
+  hash: md5
+  path: renjiTestLinchuangMianyi.jsonl.gz

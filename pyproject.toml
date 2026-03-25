@@ -1,0 +1,46 @@
+[project]
+name = "pmaid"
+version = "0.1.0"
+description = "Pathogen Analysis with AI Diagnosis"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+dependencies = [
+  "numpy<2",
+  "requests>=2.32.0",
+  "tqdm>=4.67.0",
+]
+
+[project.optional-dependencies]
+download = [
+  "huggingface-hub>=0.32.0",
+  "modelscope>=1.28.0",
+]
+nlp = [
+  "accelerate>=1.7.0",
+  "datasets>=3.6.0",
+  "jieba>=0.42.1",
+  "peft>=0.18.0",
+  "protobuf>=5.29.0",
+  "sentencepiece>=0.2.0",
+  "transformers>=4.53.0",
+]
+train = [
+  "accelerate>=1.7.0",
+  "datasets>=3.6.0",
+  "peft>=0.18.0",
+  "transformers>=4.53.0",
+]
+app = [
+  "openpyxl>=3.1.5",
+  "pandas>=2.2.3",
+  "pillow>=11.2.0",
+  "pymysql>=1.1.1",
+  "streamlit>=1.45.0",
+]
+swift = [
+  "ms-swift>=3.11,<4",
+  "qwen_vl_utils>=0.0.14",
+]
+
+[tool.uv]
+default-groups = []

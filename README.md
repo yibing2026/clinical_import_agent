@@ -1,256 +1,136 @@
-# PMAID - 基于 LLM 的感染病病原分析系统
+# PMAID
 
-## 📋 项目简介
+PMAID 现在只保留和 `renjiTrain` SFT 直接相关的主线代码。
 
-PMAID (Pathogen Analysis with AI Diagnosis) 是一个基于 **Qwen3-8B** 大语言模型的感染病病原分析系统。通过分析 mNGS (宏基因组测序) 数据，结合患者临床表型，判断检出病原是否导致患者的临床症状。
+## 当前任务口径
 
-### 核心功能
+- 当前正式训练和正式评测都走 `label_only` 监督
+- 模型输出空间固定为二分类：`无害 / 有害`
+- 当前这批分数不评生成式长文本解释，只评最终 label
 
-- 🔬 **病原分析**: 分析细菌、真菌、寄生虫、病毒等四类病原的 mNGS 数据
-- 🧬 **多维度判断**: 结合检出序列数、覆盖率、丰度、临床表型等多维度信息
-- 🤖 **AI 推理**: 基于 Qwen3-8B 模型进行智能判断 (有害/无害/背景污染)
-- 🌐 **Web 应用**: Streamlit 可视化界面，支持批量样本处理
+## 当前两条模型线
 
-## 🏗️ 项目架构
+- `Qwen3.5-9B renji SFT`
+  - 基座模型已在本仓库就位
+  - `renjiTrain` SFT 已完成
+  - 当前正式训练入口仍然是这一条线
+- `Qwen3-8B base + pretrain adapter`
+  - `model/Qwen3-8B` 是基座模型
+  - `model/adapters/qwen3_8b_pretrain` 是从 `/data/PMAID/PMAID` 迁入的 continued-pretraining adapter
+  - 目前仓库里保留的是这套 pretrain adapter 的评测入口
+  - 下一步目标是接上同样的 `renjiTrain` SFT
+  - 这条线暂时不再混入旧 demo、旧小任务训练和历史兼容脚本
 
-```
-PMAID/
-├── infer/                      # 推理模块
-│   ├── download_model.py       # 模型下载脚本
-│   ├── infer_hf.py             # Transformers 推理 (单条)
-│   ├── infer_demo.py           # 演示推理脚本
-│   ├── infer_simple.py         # 简化测试脚本
-│   ├── infer.sh                # Swift VLLM 批量推理
-│   ├── sample_input.jsonl      # 示例输入数据
-│   ├── dataSetAll.py           # 训练数据生成
-│   ├── testSet.py              # 测试数据生成
-│   └── model/                  # 模型存放目录
-│       └── Qwen3-8B/           # Qwen3-8B 基座模型
-├── app/streamlit/              # Web 应用
-│   └── io.py                   # Streamlit 主程序
-├── venv/                       # Python 虚拟环境
-├── deploy.sh                   # 自动部署脚本
-└── DEPLOY.md                   # 详细部署文档
-```
+## 推荐阅读顺序
 
-## 🚀 快速开始
+1. 项目总入口：当前页
+2. 项目结构：[`docs/PROJECT_LAYOUT.md`](docs/PROJECT_LAYOUT.md)
+3. 训练入口：[`train/README.md`](train/README.md)
+4. 评测入口：[`infer/README.md`](infer/README.md)
+5. 实验注册表：[`docs/EXPERIMENT_REGISTRY.md`](docs/EXPERIMENT_REGISTRY.md)
+6. 提交清单：[`docs/SUBMISSION_CANDIDATES.md`](docs/SUBMISSION_CANDIDATES.md)
+7. 结果摘要：[`docs/RESULTS_SUMMARY.md`](docs/RESULTS_SUMMARY.md)
 
-### 1. 环境部署
+## 快速开始
+
+安装依赖：
 
 ```bash
-# 方式一：自动部署
-chmod +x deploy.sh
 ./deploy.sh
-
-# 方式二：手动部署 (如果自动部署失败)
-python3 -m venv venv
-source venv/bin/activate
-
-# 安装 PyTorch (CUDA 13.0+)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130
-
-# 安装其他依赖
-pip install transformers accelerate sentencepiece protobuf jieba
-pip install pandas openpyxl requests tqdm
 ```
 
-### 2. 下载模型
+初始化昇腾 910 环境：
 
 ```bash
-source venv/bin/activate
-cd infer
-
-# 方式一：从 ModelScope 下载 (推荐国内用户)
-python download_model.py
-
-# 方式二：从 HuggingFace 下载 (会自动缓存)
-# 运行 infer_demo.py 时会自动下载
+./train/setup_ascend_uv.sh
 ```
 
-### 3. 运行推理
-
-#### 方式一：演示推理 (推荐首次测试)
+下载 `Qwen3.5-9B`：
 
 ```bash
-cd infer
-source ../venv/bin/activate
-python infer_demo.py
+./scripts/install_qwen35_9b.sh
 ```
 
-此脚本使用 `sample_input.jsonl` 中的示例数据进行单条推理测试。
-
-#### 方式二：单条推理
+启动 `Qwen3.5-9B` 原始分布 16 卡 SFT：
 
 ```bash
-cd infer
-python infer_hf.py
+./train/run_qwen35_9b_original_16card.sh
 ```
 
-修改脚本中的 `MODEL_DIR` 和 `INPUT_JSONL` 路径以使用自己的数据。
-
-#### 方式三：批量推理 (使用 VLLM)
+启动 `Qwen3-8B pretrain + 原始分布 SFT` 的 14 卡 `swift sft`：
 
 ```bash
-cd infer
-./infer.sh
+./train/run_qwen3_8b_pretrain_original_14card.sh
 ```
 
-需要先安装 `ms-swift` 和 `vllm`，并配置好模型路径和检查点路径。
-
-#### 方式四：Web 应用
+评测 `Qwen3.5-9B renji` adapter：
 
 ```bash
-cd app/streamlit
-source ../../venv/bin/activate
-streamlit run io.py --server.port 18091
+./infer/run_qwen35_9b_eval_single_npu.sh
 ```
 
-访问 `http://localhost:18091` 使用 Web 界面。
-
-## 📊 数据格式
-
-### 输入数据 (JSONL)
-
-```json
-{
-  "messages": [
-    {"role": "system", "content": "请你扮演一个感染病分析师..."},
-    {"role": "user", "content": "病原基本信息：..."},
-    {"role": "assistant", "content": "自动化判断结果为：有害。"},
-    {"role": "user", "content": "患者信息为：..."}
-  ],
-  "UUID": "样本ID",
-  "Latin": "Staphylococcus_aureus",
-  "Chinese": "金黄色葡萄球菌",
-  "Flag": "有害",
-  ...
-}
-```
-
-### 关键字段说明
-
-| 字段 | 说明 |
-|------|------|
-| `messages` | 对话历史，包含系统提示、病原信息、患者信息等 |
-| `UUID` | 样本唯一标识 |
-| `Latin` | 病原拉丁名 |
-| `Chinese` | 病原中文名 |
-| `Flag` | 自动化判断结果 (无害/有害/背景) |
-| `检出序列数` | mNGS 检出该病原的序列数量 |
-| `覆盖率` | 病原基因组被检测到的比例 |
-| `丰度` | 该病原在同类病原中的相对丰度 |
-
-## ⚙️ 配置说明
-
-### 模型配置
-
-编辑 `infer/infer_hf.py`:
-
-```python
-MODEL_DIR = "./model/Qwen3-8B"      # 模型路径
-INPUT_JSONL = "./renjiTest5.jsonl"  # 输入数据路径
-MAX_NEW_TOKENS = 512                 # 最大生成长度
-```
-
-### 数据库配置 (可选)
-
-编辑 `infer/dataSetAll.py` 和 `app/streamlit/io.py`:
-
-```python
-db = pymysql.connect(
-    host="10.49.55.8",
-    port=8084,
-    user="root",
-    password="Hello,123",
-    database="ganran",
-)
-```
-
-## 📁 模型文件
-
-模型通过 DVC 管理，文件信息：
-
-| 文件 | 大小 | 说明 |
-|------|------|------|
-| `base_model.tgz` | ~26GB | Qwen3-8B 基座模型 |
-| `lora_model.tgz` | ~232MB | LoRA 微调权重 |
-| `renjiTrainLinchuangMianyi.jsonl.gz` | ~54MB | 训练数据集 |
-| `renjiTestLinchuangMianyi.jsonl.gz` | ~40MB | 测试数据集 |
-
-使用 DVC 拉取:
-```bash
-pip install dvc
-dvc pull
-```
-
-## 🔧 系统要求
-
-- **操作系统**: Linux (推荐 Ubuntu 20.04+)
-- **Python**: 3.10+
-- **CUDA**: 13.0+ (GPU 推理)
-- **GPU**: 建议 40GB+ 显存 (Qwen3-8B)
-- **内存**: 建议 16GB+
-- **磁盘**: 至少 30GB 可用空间
-
-## 📝 常见问题
-
-### 1. CUDA 内存不足
-
-减小 `max_new_tokens` 或使用量化加载:
-
-```python
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_DIR,
-    load_in_8bit=True,  # 8bit 量化
-    # 或 load_in_4bit=True,  # 4bit 量化
-    ...
-)
-```
-
-### 2. 模型下载失败
-
-- 使用 ModelScope 镜像 (国内更快)
-- 手动下载后放到 `model/Qwen3-8B/` 目录
-- 检查 HuggingFace 访问权限
-
-### 3. MySQL 连接失败
-
-- Web 应用在无数据库时会使用模拟数据继续运行
-- 检查数据库配置和网络连接
-
-### 4. Blackwell 架构 GPU (RTX 50系列/GB10) 无法使用 CUDA
-
-如果遇到 `cuda capability 12.1` 警告且 GPU 无法启用，需要设置环境变量欺骗 PyTorch：
+评测 `Qwen3-8B base + pretrain adapter`：
 
 ```bash
-# 设置 CUDA 架构列表（包含 12.0，欺骗 PyTorch 支持 sm_121）
-export TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0;12.0+PTX"
-
-# 内存配置（可选）
-export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
-
-# 然后运行推理
-python infer_demo.py
+./infer/run_qwen3_8b_eval_single_npu.sh
 ```
 
-或者创建启动脚本 `run.sh`：
+## 当前保留的正式入口
 
-```bash
-#!/bin/bash
-export TORCH_CUDA_ARCH_LIST="8.0;8.6;8.9;9.0;12.0;12.0+PTX"
-export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+环境与安装：
 
-source ../venv/bin/activate
-python infer_demo.py
+- `./deploy.sh`
+- `./train/setup_ascend_uv.sh`
+- `./scripts/install_qwen35_9b.sh`
+
+训练：
+
+- `./train/run_qwen35_9b_original_16card.sh`
+- `./train/run_qwen35_9b_h10_nohint_14card.sh`
+- `./train/run_qwen35_9b_original_nohint_16card_8bstyle.sh`
+- `./train/run_qwen35_9b_h10_nohint_16card_8bstyle.sh`
+- `./train/run_qwen3_8b_pretrain_original_14card.sh`
+- `./train/run_qwen3_8b_pretrain_h10_nohint_8card.sh`
+- `./train/train_qwen35_9b_npu.sh`
+- `./train/train_qwen35_9b_npu.py`
+- `./train/train_qwen3_8b_pretrain_swift.sh`
+
+评测：
+
+- `./infer/run_qwen35_9b_eval_single_npu.sh`
+- `./infer/run_qwen35_9b_eval_parallel_npu.sh`
+- `./infer/eval_qwen35_renji_dev.sh`
+- `./infer/run_qwen3_8b_eval_single_npu.sh`
+- `./infer/run_qwen3_8b_eval_parallel_npu.sh`
+- `./infer/run_qwen3_8b_pretrain_h10_nohint_dev500_sweep.sh`
+- `./infer/run_qwen3_8b_pretrain_h10_nohint_renjitest_eval.sh`
+
+辅助脚本：
+
+- `python3 scripts/make_uuid_group_split.py`
+- `python3 scripts/merge_eval_predictions.py`
+- `python3 scripts/benchmark_case_pathogen_metrics.py`
+
+## 当前项目状态
+
+- `Qwen3.5-9B` 的 `renjiTrain` SFT 已完成，训练终点 checkpoint 为 `2391`
+- `Qwen3.5-9B` 在 `balanced500` 上较优 checkpoint 仍然落在 `1200/1400`
+- `Qwen3-8B base + pretrain adapter` 直接评测已接入，但当前结论仍是“应继续做 `renjiTrain` SFT”
+- 可提交资产和排除项见 [`docs/SUBMISSION_CANDIDATES.md`](docs/SUBMISSION_CANDIDATES.md)
+- 关键结果见 [`docs/RESULTS_SUMMARY.md`](docs/RESULTS_SUMMARY.md)
+
+## 目录
+
+```text
+PMAID/
+├── docs/                      # 项目结构与结果摘要
+├── train/                     # 正式训练脚本、配置、日志过滤器
+├── infer/                     # 正式评测脚本
+├── model/                     # 基座模型与 adapter
+├── scripts/                   # 安装、切分、结果合并、benchmark
+├── analysis/                  # 已提交的历史分析目录
+├── data/                      # 本仓库内拆分数据占位
+├── .python-version
+├── pyproject.toml
+└── deploy.sh
 ```
-
-**注意**：此方法适用于 PyTorch 暂不完全支持 sm_121 的情况（如 GB10/RTX 50系列），
-PyTorch 会自动将代码降级到 sm_120 运行。
-
-## 📚 相关技术
-
-- [Qwen3](https://github.com/QwenLM/Qwen3) - 阿里云通义千问大模型
-- [Transformers](https://huggingface.co/docs/transformers) - HuggingFace 模型库
-- [Swift](https://github.com/modelscope/swift) - 模型微调框架
-- [VLLM](https://github.com/vllm-project/vllm) - 高性能推理引擎
-- [Streamlit](https://streamlit.io/) - Web 应用框架
