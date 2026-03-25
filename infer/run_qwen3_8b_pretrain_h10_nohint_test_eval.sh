@@ -21,7 +21,7 @@ if [[ "$#" -lt 1 ]]; then
 fi
 
 checkpoint_arg="$1"
-adapter_root="${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_renji_label_swift_harmful10pct_nohint_6card"
+adapter_root="${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_h10_nohint"
 if [[ -d "${checkpoint_arg}" ]]; then
   checkpoint_path="${checkpoint_arg}"
 elif [[ -d "${adapter_root}/${checkpoint_arg}" ]]; then

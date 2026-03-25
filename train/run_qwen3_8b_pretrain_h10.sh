@@ -7,11 +7,11 @@ cd "${ROOT_DIR}"
 
 if [[ "$#" -gt 0 ]]; then
   echo "Usage: $0" >&2
-  echo "This entry launches Qwen3-8B pretrain renjiTrain SFT with swift on 14 cards." >&2
+  echo "This entry launches Qwen3-8B pretrain harmful10pct SFT with swift." >&2
   exit 1
 fi
 
-CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen3_8b_pretrain_renji_swift_14card.env}"
+CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen3_8b_pretrain_h10.env}"
 
 export CONFIG_FILE
 

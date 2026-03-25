@@ -5,8 +5,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 
-export CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_renji_label.env}"
-export ADAPTER_PATH="${ADAPTER_PATH:-${ROOT_DIR}/model/adapters/qwen35_9b_renji_label}"
+export CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_sft.env}"
+export ADAPTER_PATH="${ADAPTER_PATH:-${ROOT_DIR}/model/adapters/qwen35_9b_sft}"
 export DATASET_PATH="${DATASET_PATH:-${ROOT_DIR}/data/splits/renji_uuid_dev_10.jsonl}"
 export RESULT_PATH="${RESULT_PATH:-${ROOT_DIR}/infer/output/qwen35_renji_dev_eval.json}"
 export PREDICTIONS_PATH="${PREDICTIONS_PATH:-${ROOT_DIR}/infer/output/qwen35_renji_dev_predictions.jsonl}"

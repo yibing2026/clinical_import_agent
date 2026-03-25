@@ -18,19 +18,23 @@
 当前真正使用的文件只有这几项：
 
 - `setup_ascend_uv.sh`
-- `run_qwen35_9b_original_16card.sh`
-- `run_qwen35_9b_h10_nohint_14card.sh`
-- `run_qwen35_9b_original_nohint_16card_8bstyle.sh`
-- `run_qwen35_9b_h10_nohint_16card_8bstyle.sh`
-- `run_qwen3_8b_pretrain_original_14card.sh`
-- `run_qwen3_8b_pretrain_h10_nohint_8card.sh`
+- `run_qwen35_9b_sft.sh`
+- `run_qwen35_9b_h10_nohint.sh`
+- `run_qwen35_9b_orig_nohint_recipe8b.sh`
+- `run_qwen35_9b_h10_nohint_recipe8b.sh`
+- `run_qwen3_8b_pretrain_sft.sh`
+- `run_qwen3_8b_pretrain_h10.sh`
+- `run_qwen3_8b_pretrain_h10_nohint.sh`
 - `train_qwen35_9b_npu.sh`
 - `train_qwen35_9b_npu.py`
 - `train_qwen3_8b_pretrain_swift.sh`
-- `config/qwen35_9b_renji_label.env`
-- `config/qwen35_9b_renji_label_harmful10pct_nohint.env`
-- `config/qwen3_8b_pretrain_renji_swift_14card.env`
-- `config/qwen3_8b_pretrain_renji_swift_8card_harmful10pct_nohint.env`
+- `config/qwen35_9b_sft.env`
+- `config/qwen35_9b_h10_nohint.env`
+- `config/qwen35_9b_h10_nohint_recipe8b.env`
+- `config/qwen35_9b_orig_nohint_recipe8b.env`
+- `config/qwen3_8b_pretrain_sft.env`
+- `config/qwen3_8b_pretrain_h10.env`
+- `config/qwen3_8b_pretrain_h10_nohint.env`
 - `filter_training_logs.py`
 
 ## 启动顺序
@@ -42,47 +46,53 @@
 ./scripts/install_qwen35_9b.sh
 ```
 
-再直接启动 16 卡训练：
+再直接启动默认训练：
 
 ```bash
-./train/run_qwen35_9b_original_16card.sh
+./train/run_qwen35_9b_sft.sh
 ```
 
 等价命令：
 
 ```bash
-CONFIG_FILE=./train/config/qwen35_9b_renji_label.env \
+CONFIG_FILE=./train/config/qwen35_9b_sft.env \
 ./train/train_qwen35_9b_npu.sh
 ```
 
-如果要启动 `Qwen3-8B base + pretrain adapter` 的 `renjiTrain` 14 卡 `swift sft`：
+如果要启动 `Qwen3-8B base + pretrain adapter` 的原始分布 `swift sft`：
 
 ```bash
-./train/run_qwen3_8b_pretrain_original_14card.sh
+./train/run_qwen3_8b_pretrain_sft.sh
 ```
 
-如果要启动去掉“初步判断”提示的 8 卡版本：
+如果要启动 `Qwen3-8B pretrain` 的 `harmful10pct` 版：
 
 ```bash
-./train/run_qwen3_8b_pretrain_h10_nohint_8card.sh
+./train/run_qwen3_8b_pretrain_h10.sh
 ```
 
-如果要启动 `Qwen3.5-9B harmful10pct nohint` 的 14 卡版本：
+如果要启动去掉“初步判断”提示的版本：
 
 ```bash
-./train/run_qwen35_9b_h10_nohint_14card.sh
+./train/run_qwen3_8b_pretrain_h10_nohint.sh
 ```
 
-如果要启动 `Qwen3.5-9B` 原始分布 `nohint` 的 16 卡 8B-style 版本：
+如果要启动 `Qwen3.5-9B harmful10pct nohint` 版本：
 
 ```bash
-./train/run_qwen35_9b_original_nohint_16card_8bstyle.sh
+./train/run_qwen35_9b_h10_nohint.sh
 ```
 
-如果要启动 `Qwen3.5-9B harmful10pct nohint` 的 16 卡 8B-style 版本：
+如果要启动 `Qwen3.5-9B` 原始分布 `nohint` 的 recipe8b 版本：
 
 ```bash
-./train/run_qwen35_9b_h10_nohint_16card_8bstyle.sh
+./train/run_qwen35_9b_orig_nohint_recipe8b.sh
+```
+
+如果要启动 `Qwen3.5-9B harmful10pct nohint` 的 recipe8b 版本：
+
+```bash
+./train/run_qwen35_9b_h10_nohint_recipe8b.sh
 ```
 
 ## 当前状态
@@ -96,11 +106,13 @@ CONFIG_FILE=./train/config/qwen35_9b_renji_label.env \
 
 这条线现在补了一条 `swift sft` 训练入口：
 
-- `run_qwen3_8b_pretrain_14card.sh`
-- `run_qwen3_8b_pretrain_8card_nohint.sh`
+- `run_qwen3_8b_pretrain_sft.sh`
+- `run_qwen3_8b_pretrain_h10.sh`
+- `run_qwen3_8b_pretrain_h10_nohint.sh`
 - `train_qwen3_8b_pretrain_swift.sh`
-- `config/qwen3_8b_pretrain_renji_swift_14card.env`
-- `config/qwen3_8b_pretrain_renji_swift_8card_harmful10pct_nohint.env`
+- `config/qwen3_8b_pretrain_sft.env`
+- `config/qwen3_8b_pretrain_h10.env`
+- `config/qwen3_8b_pretrain_h10_nohint.env`
 - `../scripts/strip_initial_judgement_from_jsonl.py`
 
 说明：
@@ -115,8 +127,7 @@ CONFIG_FILE=./train/config/qwen35_9b_renji_label.env \
 - [`../infer/README.md`](../infer/README.md)
 - [`../infer/config/qwen3_8b_pretrain_eval.env`](../infer/config/qwen3_8b_pretrain_eval.env)
 
-## 兼容说明
+## 命名说明
 
-- 旧脚本名仍然保留，避免打断历史记录和运行中的会话
-- 新文档统一使用规范别名脚本名
-- 规范别名和旧脚本是一层薄包装，行为完全一致
+- 当前文档统一使用短名，不再把卡数写进脚本名和配置名
+- 卡数仍保留在配置内容里，由 `ASCEND_RT_VISIBLE_DEVICES` 和 `NPROC_PER_NODE` 控制

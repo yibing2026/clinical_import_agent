@@ -21,7 +21,7 @@
 - 做法：
   在 pretrain adapter 基础上做 `renjiTrain` SFT，训练集是 `harmful10pct` 重采样版。
 - 训练入口：
-  `train/run_qwen3_8b_pretrain_14card.sh`
+  `train/run_qwen3_8b_pretrain_h10.sh`
 - 训练特征：
   prompt 会保留历史 assistant 消息，因此样本里的 `初步判断为：...` 也会被模型看到。
 - dev500 最优：
@@ -44,10 +44,10 @@
 - 数据处理：
   `scripts/strip_initial_judgement_from_jsonl.py`
 - 训练入口：
-  `train/run_qwen3_8b_pretrain_8card_nohint.sh`
+  `train/run_qwen3_8b_pretrain_h10_nohint.sh`
 - 评测脚本：
-  `infer/run_qwen3_8b_nohint_dev_sweep.sh`
-  `infer/run_qwen3_8b_nohint_test_eval.sh`
+  `infer/run_qwen3_8b_pretrain_h10_nohint_dev_sweep.sh`
+  `infer/run_qwen3_8b_pretrain_h10_nohint_test_eval.sh`
 - 结论：
   这是当前最可信的一版。最优 checkpoint 是 `900`，且终点 `1194` 已经回落。
 
@@ -80,7 +80,7 @@
 
 - 当前主线最好区间仍在 `ckpt1200/1400`，不是终点 `2391`。
 - 当前训练配置仍是原始 `label_only` 数据链路：
-  `train/config/qwen35_9b_renji_label.env`
+  `train/config/qwen35_9b_sft.env`
 - prompt 构造和 `8B` 同源：
   `train/qwen35_formats.py`
 - 这意味着只要数据里保留 `初步判断`，`9B` 也会吃到这个提示。
@@ -101,7 +101,7 @@
 - 原因：
   当前 `9B` 最优点已经很明确在中段，重跑原版整段长训价值不高。
 - 建议：
-  直接复制一份 `qwen35_9b_renji_label.env` 的 `nohint` 配置，训练数据先去掉 `初步判断`。
+  直接复制一份 `qwen35_9b_sft.env` 的 `nohint` 配置，训练数据先去掉 `初步判断`。
 - 重点：
   训练结束后优先扫 `1000-1500` 区间，不要默认以终点为准。
 

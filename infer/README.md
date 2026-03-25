@@ -71,8 +71,8 @@ python3 scripts/make_uuid_group_split.py \
 - `run_qwen35_9b_eval_parallel_npu.sh`
 - `run_qwen3_8b_eval_single_npu.sh`
 - `run_qwen3_8b_eval_parallel_npu.sh`
-- `run_qwen3_8b_pretrain_h10_nohint_dev500_sweep.sh`
-- `run_qwen3_8b_pretrain_h10_nohint_renjitest_eval.sh`
+- `run_qwen3_8b_pretrain_h10_nohint_dev_sweep.sh`
+- `run_qwen3_8b_pretrain_h10_nohint_test_eval.sh`
 
 ## 并行结果合并与 benchmark
 
@@ -87,7 +87,7 @@ python3 scripts/make_uuid_group_split.py \
 - 旧 demo / 简化推理脚本
 - 旧的数据构造脚本的未提交扩展
 
-## 兼容说明
+## 命名说明
 
-- 旧脚本名仍然保留，避免打断历史命令和 tmux 会话
-- 新文档统一使用更明确的 wrapper 名称
+- 当前评测 wrapper 统一使用短名
+- 卡数不再写入脚本名，实际并行卡数由 `ASCEND_RT_VISIBLE_DEVICES` 控制

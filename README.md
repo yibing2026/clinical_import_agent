@@ -51,16 +51,16 @@ PMAID 现在只保留和 `renjiTrain` SFT 直接相关的主线代码。
 ./scripts/install_qwen35_9b.sh
 ```
 
-启动 `Qwen3.5-9B` 原始分布 16 卡 SFT：
+启动 `Qwen3.5-9B` 原始分布 SFT：
 
 ```bash
-./train/run_qwen35_9b_original_16card.sh
+./train/run_qwen35_9b_sft.sh
 ```
 
-启动 `Qwen3-8B pretrain + 原始分布 SFT` 的 14 卡 `swift sft`：
+启动 `Qwen3-8B pretrain + 原始分布 SFT`：
 
 ```bash
-./train/run_qwen3_8b_pretrain_original_14card.sh
+./train/run_qwen3_8b_pretrain_sft.sh
 ```
 
 评测 `Qwen3.5-9B renji` adapter：
@@ -85,12 +85,13 @@ PMAID 现在只保留和 `renjiTrain` SFT 直接相关的主线代码。
 
 训练：
 
-- `./train/run_qwen35_9b_original_16card.sh`
-- `./train/run_qwen35_9b_h10_nohint_14card.sh`
-- `./train/run_qwen35_9b_original_nohint_16card_8bstyle.sh`
-- `./train/run_qwen35_9b_h10_nohint_16card_8bstyle.sh`
-- `./train/run_qwen3_8b_pretrain_original_14card.sh`
-- `./train/run_qwen3_8b_pretrain_h10_nohint_8card.sh`
+- `./train/run_qwen35_9b_sft.sh`
+- `./train/run_qwen35_9b_h10_nohint.sh`
+- `./train/run_qwen35_9b_orig_nohint_recipe8b.sh`
+- `./train/run_qwen35_9b_h10_nohint_recipe8b.sh`
+- `./train/run_qwen3_8b_pretrain_sft.sh`
+- `./train/run_qwen3_8b_pretrain_h10.sh`
+- `./train/run_qwen3_8b_pretrain_h10_nohint.sh`
 - `./train/train_qwen35_9b_npu.sh`
 - `./train/train_qwen35_9b_npu.py`
 - `./train/train_qwen3_8b_pretrain_swift.sh`
@@ -102,8 +103,8 @@ PMAID 现在只保留和 `renjiTrain` SFT 直接相关的主线代码。
 - `./infer/eval_qwen35_renji_dev.sh`
 - `./infer/run_qwen3_8b_eval_single_npu.sh`
 - `./infer/run_qwen3_8b_eval_parallel_npu.sh`
-- `./infer/run_qwen3_8b_pretrain_h10_nohint_dev500_sweep.sh`
-- `./infer/run_qwen3_8b_pretrain_h10_nohint_renjitest_eval.sh`
+- `./infer/run_qwen3_8b_pretrain_h10_nohint_dev_sweep.sh`
+- `./infer/run_qwen3_8b_pretrain_h10_nohint_test_eval.sh`
 
 辅助脚本：
 

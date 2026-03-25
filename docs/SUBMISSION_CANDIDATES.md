@@ -16,12 +16,13 @@
   - `train/README.md`
   - `train/config/*.env`
 - 新增的规范命名 wrapper：
-  - `train/run_qwen35_9b_original_16card.sh`
-  - `train/run_qwen35_9b_h10_nohint_14card.sh`
-  - `train/run_qwen35_9b_original_nohint_16card_8bstyle.sh`
-  - `train/run_qwen35_9b_h10_nohint_16card_8bstyle.sh`
-  - `train/run_qwen3_8b_pretrain_original_14card.sh`
-  - `train/run_qwen3_8b_pretrain_h10_nohint_8card.sh`
+  - `train/run_qwen35_9b_sft.sh`
+  - `train/run_qwen35_9b_h10_nohint.sh`
+  - `train/run_qwen35_9b_orig_nohint_recipe8b.sh`
+  - `train/run_qwen35_9b_h10_nohint_recipe8b.sh`
+  - `train/run_qwen3_8b_pretrain_sft.sh`
+  - `train/run_qwen3_8b_pretrain_h10.sh`
+  - `train/run_qwen3_8b_pretrain_h10_nohint.sh`
 - 评测链路：
   - `infer/eval_qwen35_910.py`
   - `infer/eval_qwen35_910.sh`
@@ -37,8 +38,8 @@
   - `infer/run_qwen35_9b_eval_parallel_npu.sh`
   - `infer/run_qwen3_8b_eval_single_npu.sh`
   - `infer/run_qwen3_8b_eval_parallel_npu.sh`
-  - `infer/run_qwen3_8b_pretrain_h10_nohint_dev500_sweep.sh`
-  - `infer/run_qwen3_8b_pretrain_h10_nohint_renjitest_eval.sh`
+  - `infer/run_qwen3_8b_pretrain_h10_nohint_dev_sweep.sh`
+  - `infer/run_qwen3_8b_pretrain_h10_nohint_test_eval.sh`
 - 公共脚本：
   - `scripts/benchmark_case_pathogen_metrics.py`
   - `scripts/make_uuid_group_split.py`
@@ -61,7 +62,7 @@
   - `model/Qwen3.5-9B.dvc`
   - `model/Qwen3-8B.dvc`
 - 已稳定 adapter：
-  - `model/adapters/qwen35_9b_renji_label.dvc`
+  - `model/adapters/qwen35_9b_sft.dvc`
   - `model/adapters/qwen3_8b_pretrain.dvc`
 - 已稳定原始数据与主 split：
   - `data/renjiTrainLinchuangMianyi.jsonl.gz.dvc`
@@ -76,7 +77,7 @@
 - 评测输出：
   - `infer/output/*`
 - 活动中的模型目录：
-  - `model/adapters/qwen35_9b_renji_label_nohint_16card_8bstyle`
+  - `model/adapters/qwen35_9b_orig_nohint_recipe8b`
 - 活动中的评测任务：
   - `qwen35_9b_nohint_full_ckpt2000_dev500_nohint_*`
 - 本地缓存和运行产物：

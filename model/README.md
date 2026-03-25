@@ -8,10 +8,16 @@
   - 当前主线基座模型
 - `Qwen3-8B/`
   - 对照线基座模型
-- `adapters/qwen35_9b_renji_label/`
+- `adapters/qwen35_9b_sft/`
   - `Qwen3.5-9B renji SFT` 的正式 adapter
 - `adapters/qwen3_8b_pretrain/`
   - 从 `/data/PMAID/PMAID` 迁入的 continued-pretraining adapter
+- `adapters/qwen3_8b_pretrain_sft/`
+  - `Qwen3-8B pretrain + renjiTrain` 原始分布 SFT adapter
+- `adapters/qwen3_8b_pretrain_h10/`
+  - `Qwen3-8B pretrain + harmful10pct` adapter
+- `adapters/qwen3_8b_pretrain_h10_nohint/`
+  - `Qwen3-8B pretrain + harmful10pct nohint` adapter
 - `merged/`
   - 预留目录，当前主线没有依赖它
 
@@ -19,7 +25,7 @@
 
 - `Qwen3.5-9B renji SFT`
   - base: `model/Qwen3.5-9B`
-  - adapter: `model/adapters/qwen35_9b_renji_label`
+  - adapter: `model/adapters/qwen35_9b_sft`
 - `Qwen3-8B base + pretrain adapter`
   - base: `model/Qwen3-8B`
   - adapter: `model/adapters/qwen3_8b_pretrain`
@@ -34,5 +40,8 @@
 - 当前真正会用到的目录只有：
   - `model/Qwen3.5-9B`
   - `model/Qwen3-8B`
-  - `model/adapters/qwen35_9b_renji_label`
+  - `model/adapters/qwen35_9b_sft`
   - `model/adapters/qwen3_8b_pretrain`
+  - `model/adapters/qwen3_8b_pretrain_sft`
+  - `model/adapters/qwen3_8b_pretrain_h10`
+  - `model/adapters/qwen3_8b_pretrain_h10_nohint`

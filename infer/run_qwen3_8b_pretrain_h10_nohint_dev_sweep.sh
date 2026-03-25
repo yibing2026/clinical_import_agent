@@ -7,7 +7,7 @@ cd "${ROOT_DIR}"
 
 export CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/infer/config/qwen3_8b_pretrain_eval.env}"
 export MODEL_PATH="${MODEL_PATH:-${ROOT_DIR}/model/Qwen3-8B}"
-export ADAPTER_ROOT="${ADAPTER_ROOT:-${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_renji_label_swift_harmful10pct_nohint_6card}"
+export ADAPTER_ROOT="${ADAPTER_ROOT:-${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_h10_nohint}"
 export DATASET_PATH="${DATASET_PATH:-${ROOT_DIR}/data/splits/renji_uuid_dev_balanced_500_nohint.jsonl}"
 export ASCEND_RT_VISIBLE_DEVICES="${ASCEND_RT_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 export PROMPT_MODE="${PROMPT_MODE:-label_only}"

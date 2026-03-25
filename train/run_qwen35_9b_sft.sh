@@ -7,11 +7,11 @@ cd "${ROOT_DIR}"
 
 if [[ "$#" -gt 0 ]]; then
   echo "Usage: $0" >&2
-  echo "This entry launches Qwen3.5-9B full nohint SFT on 16 cards with the 8B-style recipe." >&2
+  echo "This entry launches Qwen3.5-9B renjiTrain SFT." >&2
   exit 1
 fi
 
-CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_renji_label_nohint_16card_8bstyle.env}"
+CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_sft.env}"
 
 export CONFIG_FILE
 

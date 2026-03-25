@@ -3,4 +3,4 @@ outs:
   size: 888065278
   nfiles: 76
   hash: md5
-  path: qwen35_9b_renji_label
+  path: qwen35_9b_sft

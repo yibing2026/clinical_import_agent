@@ -6,7 +6,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 
 ASCEND_CONFIG="${ROOT_DIR}/train/config/ascend_910.env"
-CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen3_8b_pretrain_renji_swift_14card.env}"
+CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen3_8b_pretrain_sft.env}"
 
 if [[ -f "${ASCEND_CONFIG}" ]]; then
   # shellcheck disable=SC1090
@@ -24,7 +24,7 @@ MODEL_TYPE="${MODEL_TYPE:-qwen3}"
 INIT_ADAPTER_PATH="${INIT_ADAPTER_PATH:-${ROOT_DIR}/model/adapters/qwen3_8b_pretrain}"
 REFERENCE_DATASET_PATH_GZ="${REFERENCE_DATASET_PATH_GZ:-${ROOT_DIR}/data/renjiTrainLinchuangMianyi.jsonl.gz}"
 DATASET_PATH="${DATASET_PATH:-${ROOT_DIR}/data/renjiTrainLinchuangMianyi.jsonl}"
-OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_renji_label_swift}"
+OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/model/adapters/qwen3_8b_pretrain_sft}"
 
 if [[ ! -d "${MODEL_PATH}" ]]; then
   echo "Model directory not found: ${MODEL_PATH}" >&2

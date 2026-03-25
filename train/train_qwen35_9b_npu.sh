@@ -7,7 +7,7 @@ cd "${ROOT_DIR}"
 
 BASE_MODEL_CONFIG="${ROOT_DIR}/train/config/base_model.env"
 ASCEND_CONFIG="${ROOT_DIR}/train/config/ascend_910.env"
-CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_renji_label.env}"
+CONFIG_FILE="${CONFIG_FILE:-${ROOT_DIR}/train/config/qwen35_9b_sft.env}"
 
 if [[ -f "${BASE_MODEL_CONFIG}" ]]; then
   # shellcheck disable=SC1090
@@ -26,7 +26,7 @@ fi
 
 ASCEND_ENV_SCRIPT="${ASCEND_ENV_SCRIPT:-/usr/local/Ascend/ascend-toolkit/set_env.sh}"
 MODEL_PATH="${MODEL_PATH:-${ROOT_DIR}/model/Qwen3.5-9B}"
-OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/model/adapters/qwen35_9b_renji_label}"
+OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/model/adapters/qwen35_9b_sft}"
 DATASET_PATH="${DATASET_PATH:-${ROOT_DIR}/data/sft/train.jsonl}"
 PYTHON_BIN="${PYTHON_BIN:-}"
 

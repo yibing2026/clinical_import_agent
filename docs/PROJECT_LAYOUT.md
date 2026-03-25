@@ -22,9 +22,9 @@
 
 `train/`
 
-- 只保留 `Qwen3.5-9B renjiTrain` 的正式训练脚本
-- 活跃入口是 `run_qwen35_16card.sh`
-- 实际执行脚本是 `train_qwen35_9b_npu.sh` 和 `train_qwen35_9b_npu.py`
+- 保留两条正式训练链路：`Qwen3.5-9B` 和 `Qwen3-8B pretrain`
+- 活跃入口是 `run_qwen35_9b_*` 与 `run_qwen3_8b_pretrain_*`
+- 实际执行脚本是 `train_qwen35_9b_npu.sh` / `train_qwen35_9b_npu.py` 和 `train_qwen3_8b_pretrain_swift.sh`
 
 `infer/`
 
@@ -38,7 +38,7 @@
 - 基座模型和 adapter 目录
 - 当前最重要的目录是：
   - `model/Qwen3.5-9B`
-  - `model/adapters/qwen35_9b_renji_label`
+  - `model/adapters/qwen35_9b_sft`
   - `model/Qwen3-8B`
   - `model/adapters/qwen3_8b_pretrain`
 
@@ -65,10 +65,23 @@
 
 训练：
 
-- `train/run_qwen35_16card.sh`
+- `train/run_qwen35_9b_sft.sh`
+- `train/run_qwen35_9b_h10_nohint.sh`
+- `train/run_qwen35_9b_h10_nohint_recipe8b.sh`
+- `train/run_qwen35_9b_orig_nohint_recipe8b.sh`
+- `train/run_qwen3_8b_pretrain_sft.sh`
+- `train/run_qwen3_8b_pretrain_h10.sh`
+- `train/run_qwen3_8b_pretrain_h10_nohint.sh`
 - `train/train_qwen35_9b_npu.sh`
 - `train/train_qwen35_9b_npu.py`
-- `train/config/qwen35_9b_renji_label.env`
+- `train/train_qwen3_8b_pretrain_swift.sh`
+- `train/config/qwen35_9b_sft.env`
+- `train/config/qwen35_9b_h10_nohint.env`
+- `train/config/qwen35_9b_h10_nohint_recipe8b.env`
+- `train/config/qwen35_9b_orig_nohint_recipe8b.env`
+- `train/config/qwen3_8b_pretrain_sft.env`
+- `train/config/qwen3_8b_pretrain_h10.env`
+- `train/config/qwen3_8b_pretrain_h10_nohint.env`
 
 评测：
 
@@ -89,7 +102,6 @@
 
 ## 这次明确移出主线的内容
 
-- Swift 训练和推理入口
 - 旧 demo / 简化推理脚本的未提交改动
 - 临时分析文档和额外策略文档
 - 训练日志、`kernel_meta`、`__pycache__`、`.venv` 这类运行产物
