@@ -17,7 +17,7 @@
 | `qwen35_9b_sft` | completed | `train/run_qwen35_9b_sft.sh` | `train/run_qwen35_9b_sft.sh` | `train/config/qwen35_9b_sft.env` | `model/adapters/qwen35_9b_sft` |
 | `qwen35_9b_h10_nohint` | completed | `train/run_qwen35_9b_h10_nohint.sh` | `train/run_qwen35_9b_h10_nohint.sh` | `train/config/qwen35_9b_h10_nohint.env` | `model/adapters/qwen35_9b_h10_nohint` |
 | `qwen35_9b_h10_nohint_recipe8b` | completed | `train/run_qwen35_9b_h10_nohint_recipe8b.sh` | `train/run_qwen35_9b_h10_nohint_recipe8b.sh` | `train/config/qwen35_9b_h10_nohint_recipe8b.env` | `model/adapters/qwen35_9b_h10_nohint_recipe8b` |
-| `qwen35_9b_orig_nohint_recipe8b` | running | `train/run_qwen35_9b_orig_nohint_recipe8b.sh` | `train/run_qwen35_9b_orig_nohint_recipe8b.sh` | `train/config/qwen35_9b_orig_nohint_recipe8b.env` | `model/adapters/qwen35_9b_orig_nohint_recipe8b` |
+| `qwen35_9b_orig_nohint_recipe8b` | paused at `checkpoint-2600` | `train/run_qwen35_9b_orig_nohint_recipe8b.sh` | `train/run_qwen35_9b_orig_nohint_recipe8b.sh` | `train/config/qwen35_9b_orig_nohint_recipe8b.env` | `model/adapters/qwen35_9b_orig_nohint_recipe8b` |
 | `qwen3_8b_pretrain_sft` | completed | `train/run_qwen3_8b_pretrain_sft.sh` | `train/run_qwen3_8b_pretrain_sft.sh` | `train/config/qwen3_8b_pretrain_sft.env` | `model/adapters/qwen3_8b_pretrain_sft` |
 | `qwen3_8b_pretrain_h10` | completed | `train/run_qwen3_8b_pretrain_h10.sh` | `train/run_qwen3_8b_pretrain_h10.sh` | `train/config/qwen3_8b_pretrain_h10.env` | `model/adapters/qwen3_8b_pretrain_h10` |
 | `qwen3_8b_pretrain_h10_nohint` | completed | `train/run_qwen3_8b_pretrain_h10_nohint.sh` | `train/run_qwen3_8b_pretrain_h10_nohint.sh` | `train/config/qwen3_8b_pretrain_h10_nohint.env` | `model/adapters/qwen3_8b_pretrain_h10_nohint` |
@@ -43,5 +43,7 @@
 ## 暂不纳入提交的活动资产
 
 - `qwen35_9b_orig_nohint_recipe8b`
+- 当前已人工暂停，最新可恢复 checkpoint 为 `checkpoint-2600`
+- 停止时训练进度约 `2630 / 2910`，`epoch ~= 1.808`
 - 该实验对应的训练日志
-- 该实验正在生成中的 `dev500 nohint` 评测结果
+- 该实验尚未完成 `dev500 nohint` / `renjiTest` 正式评测

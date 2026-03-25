@@ -125,15 +125,17 @@
 
 ### 2.4 `qwen35_9b_orig_nohint_recipe8b`
 
-这条线当前仍在训练中，还没有正式 `dev500` / `renjiTest` 结果。
+这条线已人工暂停，还没有正式 `dev500` / `renjiTest` 结果。
 
 | Variant | Status | Model | Log |
 | --- | --- | --- | --- |
-| `qwen35_9b_orig_nohint_recipe8b` | running, latest saved checkpoints: `200/400/600/800/1000` | [`qwen35_9b_orig_nohint_recipe8b`](../model/adapters/qwen35_9b_orig_nohint_recipe8b) | [`qwen35_9b_nohint_full_16c_8bstyle_0324.log`](../train/logs/qwen35_9b_nohint_full_16c_8bstyle_0324.log) |
+| `qwen35_9b_orig_nohint_recipe8b` | paused, latest saved checkpoints include `200/400/600/.../2400/2600` | [`qwen35_9b_orig_nohint_recipe8b`](../model/adapters/qwen35_9b_orig_nohint_recipe8b) | [`qwen35_9b_nohint_full_16c_8bstyle_0324.log`](../train/logs/qwen35_9b_nohint_full_16c_8bstyle_0324.log) |
 
-当前日志末尾状态：
+当前暂停时状态：
 
-- latest loss line: `{'loss': '0.00518', 'grad_norm': '0.02803', 'learning_rate': '2.202e-05', 'epoch': '0.7631'}`
+- latest saved checkpoint: `checkpoint-2600`
+- latest visible log line: `{'loss': '0.004235', 'grad_norm': '0.01845', 'learning_rate': '8.125e-07', 'epoch': '1.808'}`
+- stop point: about `2630 / 2910`
 
 ## 3. 当前建议默认汇报口径
 
