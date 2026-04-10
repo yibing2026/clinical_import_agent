@@ -1,0 +1,6 @@
+outs:
+- md5: db234ec5d596a46d3de6f6d62826219c.dir
+  size: 788106066
+  nfiles: 80
+  hash: md5
+  path: qwen3_8b_base_gmu_sft

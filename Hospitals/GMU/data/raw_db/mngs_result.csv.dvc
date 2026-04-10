@@ -1,0 +1,5 @@
+outs:
+- md5: f6969968c7963b23c5ad18cd509b98de
+  size: 544832590
+  hash: md5
+  path: mngs_result.csv

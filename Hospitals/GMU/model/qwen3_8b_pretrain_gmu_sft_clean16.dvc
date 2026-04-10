@@ -1,0 +1,6 @@
+outs:
+- md5: 6d3f17bf7c54d1079363f4002a19cb3d.dir
+  size: 788107278
+  nfiles: 80
+  hash: md5
+  path: qwen3_8b_pretrain_gmu_sft_clean16

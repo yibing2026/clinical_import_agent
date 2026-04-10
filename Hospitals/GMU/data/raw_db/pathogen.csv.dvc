@@ -1,0 +1,5 @@
+outs:
+- md5: 050602c0902217be0067bafaf6c109c2
+  size: 480400677
+  hash: md5
+  path: pathogen.csv

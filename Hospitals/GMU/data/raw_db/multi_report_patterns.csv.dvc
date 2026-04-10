@@ -1,0 +1,5 @@
+outs:
+- md5: 21d105beddfea6431f37ffd6c5581a43
+  size: 28062
+  hash: md5
+  path: multi_report_patterns.csv

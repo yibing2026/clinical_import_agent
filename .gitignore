@@ -16,10 +16,14 @@ model/*
 !model/README.md
 !model/*.dvc
 !model/adapters/
+!model/pretrain/
 model/adapters/*
 !model/adapters/README.md
 !model/adapters/*.dvc
 !model/merged/
+model/pretrain/*
+!model/pretrain/README.md
+!model/pretrain/*.dvc
 infer/checkpoint/
 infer/output/
 
@@ -46,3 +50,8 @@ train/logs/
 train.log
 train_full.log
 nohup.out*
+
+# GMU hospital-specific ignores
+Hospitals/GMU/train/logs/
+Hospitals/GMU/output/*.log
+Hospitals/GMU/benchmark_gmu_sft*.png

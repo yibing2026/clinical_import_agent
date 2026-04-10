@@ -1,0 +1,5 @@
+outs:
+- md5: d70c8ee29dce32e52dc61e6be6f8517d
+  size: 3262370
+  hash: md5
+  path: sft_test_clean.jsonl

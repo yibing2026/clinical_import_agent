@@ -1,0 +1,5 @@
+outs:
+- md5: 9b6c039ccd38353a0422d73c8ab807fa
+  size: 14984395
+  hash: md5
+  path: sft_train_clean.jsonl

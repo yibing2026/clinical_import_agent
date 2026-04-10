@@ -1,0 +1,12 @@
+{
+  "total_rows": 1174569,
+  "pathogen_rows": 10251,
+  "pathogen_rate": 0.008727456624515035,
+  "total_samples": 6612,
+  "positive_samples": 3882,
+  "negative_samples": 2730,
+  "total_patients": 3814,
+  "total_species": 3274,
+  "pathogen_species": 491,
+  "name_match_rate": 0.9502826608843801
+}
