@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>临床数据导入 Agent</title>
+<style>
+/* ══════════════════════════════════════════════════════════════
+   Base & Theme
+   ══════════════════════════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 900px;
+    min-height: 85vh;
+    min-height: 100vh;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ── Header ───────────────────────────────────────────────── */
+.header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.header h1 { font-size: 20px; font-weight: 600; white-space: nowrap; }
+.header .nav-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.header .nav-tab {
+    color: rgba(255,255,255,0.8);
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    white-space: nowrap;
+}
+.header .nav-tab:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.header .nav-tab.active { background: rgba(255,255,255,0.25); color: #fff; border-color: rgba(255,255,255,0.6); font-weight: 600; }
+.header .nav-link {
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.3);
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+.header .nav-link:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+/* ── Connection status (chat tab) ─────────────────────────── */
+.connection-status { font-size: 12px; margin-left: 4px; }
+.connection-status.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.connection-status.dot.connected { background: #4caf50; }
+.connection-status.dot.connecting { background: #ff9800; animation: pulse 1s infinite; }
+.connection-status.dot.disconnected { background: #f44336; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── Main content ─────────────────────────────────────────── */
+.main-content {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+
+/* ── Tab panels ───────────────────────────────────────────── */
+.tab-panel { display: none; }
+.tab-panel.active { display: flex; }
+
+/* Form panel: scrollable */
+#tab-form {
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    padding: 28px;
+}
+
+/* Chat panel: nested flex column */
+#tab-chat {
+    flex-direction: column;
+    height: 100%;
+}
+
+/* ── Step visibility ──────────────────────────────────────── */
+.step { animation: fadeIn 0.3s ease-in; }
+.step.hidden { display: none; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Form elements ────────────────────────────────────────── */
+.form-group { margin-bottom: 18px; }
+.form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 6px;
+}
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.form-group input:focus,
+.form-group textarea:focus { border-color: #667eea; }
+.form-group input.invalid,
+.form-group textarea.invalid { border-color: #dc3545; background: #fff5f5; }
+.form-group .field-error {
+    color: #dc3545;
+    font-size: 13px;
+    margin-top: 4px;
+    display: none;
+}
+.form-group .field-error.visible { display: block; }
+
+/* ── Drop zone ────────────────────────────────────────────── */
+.drop-zone {
+    border: 2px dashed #667eea;
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.drop-zone:hover,
+.drop-zone.drag-over {
+    background: rgba(102, 126, 234, 0.05);
+    border-style: solid;
+    color: #667eea;
+}
+.drop-zone-icon { font-size: 36px; color: #667eea; margin-bottom: 8px; }
+.drop-zone-hint { font-size: 13px; color: #aaa; margin-top: 6px; }
+
+/* ── File list ────────────────────────────────────────────── */
+.file-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.file-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #e3f2fd;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: #1565c0;
+}
+.file-item .remove-file {
+    cursor: pointer;
+    font-weight: bold;
+    color: #90caf9;
+    font-size: 16px;
+    line-height: 1;
+}
+.file-item .remove-file:hover { color: #dc3545; }
+.file-item.invalid { background: #ffebee; color: #c62828; }
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.btn-primary {
+    display: inline-block;
+    padding: 12px 32px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.2s;
+    text-decoration: none;
+    text-align: center;
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-secondary {
+    display: inline-block;
+    padding: 12px 28px;
+    background: #f0f0f0;
+    color: #555;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-secondary:hover { background: #e0e0e0; }
+
+.button-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+/* ── Progress bar ─────────────────────────────────────────── */
+.progress-container { margin: 20px 0; }
+.progress-bar-track {
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    min-width: 2%;
+}
+.progress-text {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 14px;
+    color: #666;
+}
+.progress-text span:first-child { font-weight: 700; color: #667eea; }
+
+/* ── Task meta card ───────────────────────────────────────── */
+.task-meta {
+    background: #f7f9fc;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 14px;
+    color: #555;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.task-meta span strong { color: #333; }
+
+/* ── Error message ────────────────────────────────────────── */
+.error-message {
+    background: #fff5f5;
+    border: 1px solid #f5c6cb;
+    border-left: 4px solid #dc3545;
+    color: #721c24;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 16px 0;
+    font-size: 14px;
+}
+.error-message.hidden { display: none; }
+
+/* ── Dry-run summary cards ────────────────────────────────── */
+.summary-cards {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+.summary-card {
+    flex: 1;
+    min-width: 120px;
+    background: #f7f9fc;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+}
+.summary-card .card-value { font-size: 28px; font-weight: 700; color: #667eea; }
+.summary-card .card-label { font-size: 13px; color: #888; margin-top: 4px; }
+
+/* ── Accordion ────────────────────────────────────────────── */
+.accordion { margin-bottom: 12px; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; }
+.accordion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f7f9fc;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+    user-select: none;
+}
+.accordion-header:hover { background: #eef1f8; }
+.accordion-header .chevron { transition: transform 0.2s; }
+.accordion.open .accordion-header .chevron { transform: rotate(180deg); }
+.accordion-body { display: none; padding: 0; overflow-x: auto; }
+.accordion.open .accordion-body { display: block; }
+
+/* ── Table preview ────────────────────────────────────────── */
+.table-preview {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.table-preview th {
+    background: #667eea;
+    color: white;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.table-preview td {
+    padding: 7px 12px;
+    border-bottom: 1px solid #eee;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.table-preview tr:nth-child(even) td { background: #fafafa; }
+
+/* ── Section titles ───────────────────────────────────────── */
+.section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #444;
+    margin: 20px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #667eea;
+}
+
+/* ── Badges ───────────────────────────────────────────────── */
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.badge-critical { background: #dc3545; color: #fff; }
+.badge-error    { background: #f5c6cb; color: #721c24; }
+.badge-warning  { background: #fff3cd; color: #856404; }
+.badge-info     { background: #d1ecf1; color: #0c5460; }
+.badge-success  { background: #d4edda; color: #155724; }
+
+/* ── Issue list ───────────────────────────────────────────── */
+.issue-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+}
+.issue-item:last-child { border-bottom: none; }
+.issue-detail { flex: 1; }
+.issue-detail .issue-desc { color: #555; margin-top: 2px; }
+.issue-detail .issue-source { color: #999; font-size: 12px; }
+
+/* ── Privacy actions ──────────────────────────────────────── */
+.privacy-list { list-style: none; padding: 0; }
+.privacy-list li {
+    padding: 8px 14px;
+    background: #e8f5e9;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #2e7d32;
+}
+.privacy-list li::before { content: "🛡️ "; }
+
+/* ── Mapping table ────────────────────────────────────────── */
+.mapping-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.mapping-table th {
+    background: #f0f0f0;
+    padding: 8px 10px;
+    text-align: left;
+    font-weight: 600;
+    color: #555;
+}
+.mapping-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #eee;
+}
+.confidence-bar {
+    height: 6px;
+    background: #e0e0e0;
+    border-radius: 3px;
+    overflow: hidden;
+    width: 80px;
+}
+.confidence-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 3px;
+}
+
+/* ── Success state ────────────────────────────────────────── */
+.success-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #d4edda;
+    color: #28a745;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    margin: 20px auto;
+}
+.step h2 { text-align: center; color: #333; margin-bottom: 8px; }
+.step > p { text-align: center; color: #666; margin-bottom: 20px; }
+#step-completed { text-align: center; }
+#step-completed .btn-primary,
+#step-completed .btn-secondary { margin: 6px; }
+
+/* ── Spinner ──────────────────────────────────────────────── */
+.spinner-container { text-align: center; padding: 20px; color: #888; }
+.spinner {
+    display: inline-block;
+    width: 24px; height: 24px;
+    border: 3px solid #f0f0f0;
+    border-top: 3px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Chat-specific styles
+   ══════════════════════════════════════════════════════════════ */
+.chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f7f9fc;
+}
+
+.chat-message {
+    margin-bottom: 16px;
+    display: flex;
+    animation: fadeIn 0.3s ease-in;
+}
+.chat-message.user { justify-content: flex-end; }
+
+.chat-message-content {
+    max-width: 70%;
+    padding: 12px 18px;
+    border-radius: 18px;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+.chat-message.user .chat-message-content {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+.chat-message.assistant .chat-message-content {
+    background: white;
+    color: #333;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.chat-message.thinking .chat-message-content {
+    background: #fff3cd;
+    color: #856404;
+    border-left: 4px solid #ffc107;
+    font-style: italic;
+}
+.chat-message.thinking .chat-message-content::before { content: "🤔 "; }
+.chat-message.tool_call .chat-message-content {
+    background: #d1ecf1;
+    color: #0c5460;
+    border-left: 4px solid #17a2b8;
+}
+.chat-message.tool_call .chat-message-content::before { content: "⚙️ "; }
+.chat-message.error .chat-message-content {
+    background: #f8d7da;
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+}
+.chat-message.error .chat-message-content::before { content: "❌ "; }
+.chat-message.system .chat-message-content {
+    background: #d4edda;
+    color: #155724;
+    max-width: 90%;
+}
+
+.chat-input-area {
+    padding: 16px 20px;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    flex-shrink: 0;
+}
+.chat-file-row { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.chat-file-label {
+    display: inline-block;
+    padding: 6px 14px;
+    background: #f0f0f0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+.chat-file-label:hover { background: #e0e0e0; }
+#chatFileInput { display: none; }
+.chat-file-list { font-size: 13px; color: #666; display: flex; flex-wrap: wrap; gap: 4px; }
+.chat-file-item {
+    display: inline-block;
+    background: #e3f2fd;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.chat-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+#chatMessageInput {
+    flex: 1;
+    padding: 10px 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 24px;
+    font-size: 14px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    max-height: 100px;
+    font-family: inherit;
+}
+#chatMessageInput:focus { border-color: #667eea; }
+#chatSendBtn {
+    padding: 10px 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.2s;
+    white-space: nowrap;
+}
+#chatSendBtn:hover:not(:disabled) { transform: translateY(-2px); }
+#chatSendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.chat-loading {
+    display: none;
+    text-align: center;
+    padding: 8px;
+    color: #666;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.chat-loading.active { display: block; }
+
+.chat-message pre {
+    background: #f0f0f0;
+    padding: 8px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 6px 0;
+    font-size: 12px;
+}
+.chat-message code {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 600px) {
+    .container { border-radius: 0; min-height: 100vh; max-height: none; }
+    #tab-form { padding: 16px; }
+    .header { padding: 12px 16px; }
+    .header h1 { font-size: 17px; }
+    .summary-cards { flex-direction: column; }
+    .button-row { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- HEADER with tabs                                       -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div class="header">
+        <h1>🏥 临床数据导入</h1>
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="form" id="tabBtnForm">📤 表单上传</button>
+            <button class="nav-tab" data-tab="chat" id="tabBtnChat">💬 对话模式 <span class="connection-status" id="chatStatus"></span></button>
+            <a href="/docs" target="_blank" class="nav-link">📖 API 文档</a>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- MAIN CONTENT                                           -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div class="main-content">
+
+        <!-- ────────────────────────────────────────────────── -->
+        <!-- TAB: 表单上传                                       -->
+        <!-- ────────────────────────────────────────────────── -->
+        <div class="tab-panel active" id="tab-form">
+
+            <!-- STEP 0: Upload Form -->
+            <section id="step-upload" class="step">
+                <h2 style="text-align:left;color:#333;margin-bottom:20px;">📤 上传数据文件</h2>
+
+                <div class="form-group">
+                    <label for="hospitalName">医院名称 *</label>
+                    <input type="text" id="hospitalName" placeholder="例如：XX市人民医院" maxlength="200">
+                </div>
+
+                <div class="form-group">
+                    <label for="hospitalCode">医院编码 *</label>
+                    <input type="text" id="hospitalCode" placeholder="例如：HOSP001" maxlength="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">数据描述（可选）</label>
+                    <textarea id="description" rows="3" maxlength="5000"
+                        placeholder="描述文件内容、字段含义、表之间的关系……帮助 AI 更准确地理解数据"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>数据文件 *</label>
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-icon">📂</div>
+                        <p>拖拽文件到此处，或点击选择</p>
+                        <p class="drop-zone-hint">支持 .xlsx .xls .csv .pdf .zip .tar .tgz</p>
+                    </div>
+                    <input type="file" id="fileInput" multiple hidden
+                           accept=".xlsx,.xls,.csv,.pdf,.zip,.tar,.tgz,.tar.gz">
+                    <div class="file-list" id="fileList"></div>
+                    <div class="field-error" id="fileError">请至少选择一个文件</div>
+                </div>
+
+                <div style="text-align:center;margin-top:24px;">
+                    <button class="btn-primary" id="uploadBtn">🚀 开始导入</button>
+                </div>
+                <div class="error-message hidden" id="uploadError"></div>
+            </section>
+
+            <!-- STEP 1: Progress Tracking -->
+            <section id="step-progress" class="step hidden">
+                <h2 style="text-align:center;color:#333;margin-bottom:20px;">⏳ 正在处理数据...</h2>
+
+                <div class="progress-container">
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressPct">0%</span>
+                        <span id="currentStep">准备中...</span>
+                    </div>
+                </div>
+
+                <div class="task-meta" id="taskMeta"></div>
+
+                <div class="spinner-container"><span class="spinner"></span>处理中，请耐心等待...</div>
+                <div class="error-message hidden" id="progressError"></div>
+                <div class="button-row" id="progressRetryRow" style="display:none;">
+                    <button class="btn-secondary" onclick="resetToUpload()">返回重试</button>
+                </div>
+            </section>
+
+            <!-- STEP 2: Dry-Run Preview -->
+            <section id="step-dry-run" class="step hidden">
+                <h2 style="text-align:center;color:#333;margin-bottom:16px;">🔍 导入预览</h2>
+                <p style="text-align:center;color:#888;">请检查以下数据，确认无误后执行导入</p>
+
+                <div class="summary-cards" id="dryRunSummary"></div>
+
+                <div class="section-title">📊 数据表预览</div>
+                <div id="tablePreviews"></div>
+
+                <div id="qualitySection" style="display:none;">
+                    <div class="section-title">⚠️ 质量检查</div>
+                    <div id="qualityReview"></div>
+                </div>
+
+                <div id="privacySection" style="display:none;">
+                    <div class="section-title">🛡️ 隐私处理</div>
+                    <ul class="privacy-list" id="privacyActions"></ul>
+                </div>
+
+                <div id="mappingSection" style="display:none;">
+                    <div class="section-title">🗺️ 字段映射</div>
+                    <div id="mappingPlan"></div>
+                </div>
+
+                <div class="button-row">
+                    <button class="btn-secondary" onclick="resetToUpload()">↩ 返回</button>
+                    <button class="btn-primary" id="confirmImportBtn">✅ 确认导入</button>
+                </div>
+                <div class="error-message hidden" id="dryRunError"></div>
+            </section>
+
+            <!-- STEP 3: Importing -->
+            <section id="step-importing" class="step hidden">
+                <h2 style="text-align:center;color:#333;margin-bottom:20px;">💾 正在写入数据库...</h2>
+
+                <div class="progress-container">
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="importFill"></div>
+                    </div>
+                    <p style="text-align:center;color:#888;margin-top:8px;" id="importStatus">写入中...</p>
+                </div>
+
+                <div class="spinner-container"><span class="spinner"></span>正在导入数据...</div>
+                <div class="error-message hidden" id="importError"></div>
+                <div class="button-row" id="importRetryRow" style="display:none;">
+                    <button class="btn-secondary" onclick="resetToUpload()">返回重试</button>
+                </div>
+            </section>
+
+            <!-- STEP 4: Completed -->
+            <section id="step-completed" class="step hidden">
+                <div class="success-icon">✓</div>
+                <h2>导入完成！</h2>
+                <p id="completedMeta"></p>
+                <a class="btn-primary" id="exportBtn" href="#" download>📥 下载导出文件</a>
+                <br>
+                <button class="btn-secondary" id="newImportBtn" style="margin-top:12px;">🔄 开始新导入</button>
+            </section>
+
+        </div><!-- /tab-form -->
+
+        <!-- ────────────────────────────────────────────────── -->
+        <!-- TAB: 对话模式                                       -->
+        <!-- ────────────────────────────────────────────────── -->
+        <div class="tab-panel" id="tab-chat">
+            <div class="chat-area" id="chatArea">
+                <!-- Messages inserted here -->
+            </div>
+
+            <div class="chat-loading" id="chatLoading">
+                <span class="spinner"></span>处理中...
+            </div>
+
+            <div class="chat-input-area">
+                <div class="chat-file-row">
+                    <label for="chatFileInput" class="chat-file-label">📎 选择文件</label>
+                    <input type="file" id="chatFileInput" multiple
+                           accept=".xlsx,.xls,.csv,.pdf,.zip,.tar,.tgz,.tar.gz">
+                    <div class="chat-file-list" id="chatFileList"></div>
+                </div>
+
+                <div class="chat-input-row">
+                    <textarea id="chatMessageInput" placeholder="输入消息或描述您的数据文件..." rows="1"></textarea>
+                    <button id="chatSendBtn">发送</button>
+                </div>
+            </div>
+        </div><!-- /tab-chat -->
+
+    </div><!-- /main-content -->
+</div><!-- /container -->
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   Tab Switching
+   ══════════════════════════════════════════════════════════════ */
+let activeTab = 'form';
+let chatInitialized = false;
+
+document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function switchTab(tab) {
+    if (activeTab === tab) return;
+    activeTab = tab;
+
+    // Update tab buttons
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+
+    // Update panels
+    document.getElementById('tab-form').classList.toggle('active', tab === 'form');
+    document.getElementById('tab-chat').classList.toggle('active', tab === 'chat');
+
+    // Lazy-init chat
+    if (tab === 'chat' && !chatInitialized) {
+        chatInitialized = true;
+        initChat();
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ─── FORM UPLOAD LOGIC ──────────────────────────────────────
+   ══════════════════════════════════════════════════════════════ */
+const ALLOWED_EXTS = ['.xlsx', '.xls', '.csv', '.pdf', '.zip', '.tar', '.tgz', '.tar.gz'];
+const formState = {
+    step: 0,
+    taskId: null,
+    task: null,
+    dryRunResult: null,
+    pollTimer: null,
+    pollFailCount: 0,
+    submitting: false
+};
+let selectedFiles = [];
+
+const $ = (id) => document.getElementById(id);
+
+const STEPS = ['step-upload', 'step-progress', 'step-dry-run', 'step-importing', 'step-completed'];
+
+function showStep(n) {
+    formState.step = n;
+    STEPS.forEach((id, i) => $(id).classList.toggle('hidden', i !== n));
+    // Re-trigger animation
+    const el = $(STEPS[n]);
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = 'fadeIn 0.3s ease-in';
+}
+
+function resetToUpload() {
+    stopPolling();
+    formState.taskId = null;
+    formState.task = null;
+    formState.dryRunResult = null;
+    formState.pollFailCount = 0;
+    formState.submitting = false;
+    sessionStorage.removeItem('currentTaskId');
+    $('hospitalName').value = '';
+    $('hospitalCode').value = '';
+    $('description').value = '';
+    selectedFiles = [];
+    $('fileInput').value = '';
+    renderFileList();
+    $('uploadError').classList.add('hidden');
+    $('progressError').classList.add('hidden');
+    $('dryRunError').classList.add('hidden');
+    $('importError').classList.add('hidden');
+    $('progressRetryRow').style.display = 'none';
+    $('importRetryRow').style.display = 'none';
+    $('uploadBtn').disabled = false;
+    showStep(0);
+}
+
+/* ── Drag & Drop ──────────────────────────────────────────── */
+const dropZone = $('dropZone');
+const fileInput = $('fileInput');
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    addFiles(Array.from(e.dataTransfer.files));
+});
+dropZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => addFiles(Array.from(fileInput.files)));
+
+function addFiles(incoming) {
+    for (const f of incoming) {
+        const ext = '.' + f.name.split('.').pop().toLowerCase();
+        const fullExt = f.name.endsWith('.tar.gz') ? '.tar.gz' : ext;
+        const valid = ALLOWED_EXTS.includes(fullExt);
+        selectedFiles.push({ file: f, valid });
+    }
+    renderFileList();
+}
+
+function removeFile(idx) {
+    selectedFiles.splice(idx, 1);
+    renderFileList();
+}
+
+function renderFileList() {
+    const list = $('fileList');
+    if (selectedFiles.length === 0) { list.innerHTML = ''; return; }
+    list.innerHTML = selectedFiles.map((f, i) => {
+        const cls = f.valid ? 'file-item' : 'file-item invalid';
+        const size = formatSize(f.file.size);
+        const icon = f.valid ? '' : '⚠️ ';
+        return `<span class="${cls}">${icon}${escHtml(f.file.name)} (${size})<span class="remove-file" onclick="removeFile(${i})">&times;</span></span>`;
+    }).join('');
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function escHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+/* ── Validation ───────────────────────────────────────────── */
+function validate() {
+    let ok = true;
+    const hn = $('hospitalName').value.trim();
+    const hc = $('hospitalCode').value.trim();
+    const validFiles = selectedFiles.filter(f => f.valid);
+    const invalidFiles = selectedFiles.filter(f => !f.valid);
+
+    if (!hn) { $('hospitalName').classList.add('invalid'); ok = false; }
+    else { $('hospitalName').classList.remove('invalid'); }
+
+    if (!hc) { $('hospitalCode').classList.add('invalid'); ok = false; }
+    else { $('hospitalCode').classList.remove('invalid'); }
+
+    if (validFiles.length === 0) {
+        $('fileError').classList.add('visible');
+        $('fileError').textContent = invalidFiles.length > 0 ? '存在不支持的文件格式，请移除后重试' : '请至少选择一个文件';
+        ok = false;
+    } else {
+        $('fileError').classList.remove('visible');
+    }
+    if (invalidFiles.length > 0) ok = false;
+    return { ok, validFiles };
+}
+
+/* ── Upload ───────────────────────────────────────────────── */
+$('uploadBtn').addEventListener('click', handleUpload);
+
+async function handleUpload() {
+    if (formState.submitting) return;
+    const { ok, validFiles } = validate();
+    if (!ok) return;
+
+    formState.submitting = true;
+    $('uploadBtn').disabled = true;
+    $('uploadError').classList.add('hidden');
+
+    const formData = new FormData();
+    formData.append('hospital_name', $('hospitalName').value.trim());
+    formData.append('hospital_code', $('hospitalCode').value.trim());
+    formData.append('description', $('description').value.trim());
+    validFiles.forEach(f => formData.append('files', f.file));
+
+    try {
+        const resp = await fetch('/api/v1/tasks/upload', { method: 'POST', body: formData });
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || `上传失败 (HTTP ${resp.status})`);
+        }
+        const task = await resp.json();
+        formState.taskId = task.task_id;
+        formState.task = task;
+        sessionStorage.setItem('currentTaskId', task.task_id);
+        $('taskMeta').innerHTML = renderTaskMeta(task);
+        showStep(1);
+        startPolling();
+    } catch (err) {
+        $('uploadError').textContent = '❌ ' + err.message;
+        $('uploadError').classList.remove('hidden');
+        formState.submitting = false;
+        $('uploadBtn').disabled = false;
+    }
+}
+
+function renderTaskMeta(task) {
+    return [
+        `<span><strong>医院：</strong>${escHtml(task.hospital_name)}</span>`,
+        `<span><strong>编码：</strong>${escHtml(task.hospital_code)}</span>`,
+        `<span><strong>文件数：</strong>${task.file_count}</span>`,
+        `<span><strong>任务ID：</strong><code style="font-size:11px;">${task.task_id}</code></span>`,
+    ].join('');
+}
+
+/* ── Polling ──────────────────────────────────────────────── */
+function startPolling() {
+    stopPolling();
+    formState.pollFailCount = 0;
+    poll();
+    formState.pollTimer = setInterval(poll, 2000);
+}
+
+function stopPolling() {
+    if (formState.pollTimer) { clearInterval(formState.pollTimer); formState.pollTimer = null; }
+}
+
+async function poll() {
+    if (!formState.taskId) return;
+    try {
+        const resp = await fetch(`/api/v1/tasks/${formState.taskId}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        formState.task = await resp.json();
+        formState.pollFailCount = 0;
+
+        updateProgressUI(formState.task);
+
+        if (formState.task.status === 'dry_run_ready') {
+            stopPolling();
+            await executeDryRun();
+        } else if (formState.task.status === 'failed') {
+            stopPolling();
+            $('progressError').textContent = '❌ 处理失败：' + (formState.task.error_message || '未知错误');
+            $('progressError').classList.remove('hidden');
+            $('progressRetryRow').style.display = 'flex';
+            document.querySelector('#step-progress .spinner-container').style.display = 'none';
+        } else if (formState.task.status === 'completed') {
+            stopPolling();
+            showCompleted();
+        }
+    } catch (err) {
+        formState.pollFailCount++;
+        if (formState.pollFailCount >= 5) {
+            stopPolling();
+            $('progressError').textContent = '❌ 连接中断，请检查网络后重试';
+            $('progressError').classList.remove('hidden');
+            $('progressRetryRow').style.display = 'flex';
+        }
+    }
+}
+
+function updateProgressUI(task) {
+    $('progressFill').style.width = Math.max(task.progress_pct || 0, 2) + '%';
+    $('progressPct').textContent = Math.round(task.progress_pct || 0) + '%';
+    $('currentStep').textContent = task.current_step || '';
+    $('taskMeta').innerHTML = renderTaskMeta(task);
+}
+
+/* ── Dry-Run ──────────────────────────────────────────────── */
+async function executeDryRun() {
+    showStep(1);
+    $('currentStep').textContent = '正在生成预览...';
+
+    try {
+        const resp = await fetch(`/api/v1/tasks/${formState.taskId}/dry-run`, { method: 'POST' });
+        if (!resp.ok) {
+            if (resp.status === 409) {
+                await sleep(3000);
+                return executeDryRun();
+            }
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || 'Dry-run 失败');
+        }
+        formState.dryRunResult = await resp.json();
+        renderDryRun(formState.dryRunResult);
+        showStep(2);
+    } catch (err) {
+        stopPolling();
+        $('progressError').textContent = '❌ 预览生成失败：' + err.message;
+        $('progressError').classList.remove('hidden');
+        $('progressRetryRow').style.display = 'flex';
+        document.querySelector('#step-progress .spinner-container').style.display = 'none';
+    }
+}
+
+function renderDryRun(result) {
+    const tables = result.tables || [];
+    const totalRows = tables.reduce((s, t) => s + t.row_count, 0);
+    const totalCols = tables.reduce((s, t) => s + t.column_count, 0);
+    $('dryRunSummary').innerHTML = [
+        { value: tables.length, label: '数据表' },
+        { value: totalRows, label: '总行数' },
+        { value: totalCols, label: '总列数' },
+        { value: (result.privacy_actions || []).length, label: '隐私操作' },
+    ].map(c => `<div class="summary-card"><div class="card-value">${c.value}</div><div class="card-label">${c.label}</div></div>`).join('');
+
+    $('tablePreviews').innerHTML = tables.map((t, i) => `
+        <div class="accordion${i === 0 ? ' open' : ''}">
+            <div class="accordion-header" onclick="toggleAccordion(this)">
+                <span>📋 <strong>${escHtml(t.table_name)}</strong> — ${t.row_count} 行, ${t.column_count} 列</span>
+                <span class="chevron">▼</span>
+            </div>
+            <div class="accordion-body">
+                <table class="table-preview">
+                    <thead><tr>${(t.columns || []).map(c => `<th>${escHtml(c)}</th>`).join('')}</tr></thead>
+                    <tbody>${(t.sample_rows || []).map(row =>
+                        `<tr>${(t.columns || []).map(c => `<td>${escHtml(String(row[c] ?? ''))}</td>`).join('')}</tr>`
+                    ).join('')}</tbody>
+                </table>
+            </div>
+        </div>
+    `).join('');
+
+    const qr = result.quality_review;
+    if (qr && qr.issues && qr.issues.length > 0) {
+        $('qualitySection').style.display = 'block';
+        $('qualityReview').innerHTML = `
+            <p style="font-size:14px;margin-bottom:10px;">
+                共 <strong>${qr.total_issues}</strong> 个问题，
+                已修复 <strong style="color:#28a745;">${qr.issues_fixed}</strong> 个，
+                剩余 <strong style="color:#dc3545;">${qr.issues_remaining}</strong> 个
+            </p>
+            ${qr.issues.map(iss => `
+                <div class="issue-item">
+                    <span class="badge badge-${iss.severity}">${iss.severity}</span>
+                    <span class="badge" style="background:#e0e0e0;color:#555;">${iss.issue_type}</span>
+                    <div class="issue-detail">
+                        <strong>${escHtml(iss.source_file)}${iss.field_name ? ' / ' + escHtml(iss.field_name) : ''}</strong>
+                        <div class="issue-desc">${escHtml(iss.description)}</div>
+                        ${iss.fixed ? '<span class="badge badge-success">✅ 已自动修复</span>' : ''}
+                        ${iss.auto_fixable && !iss.fixed ? '<span class="badge badge-info">🔧 可自动修复</span>' : ''}
+                    </div>
+                </div>
+            `).join('')}
+        `;
+    } else {
+        $('qualitySection').style.display = 'none';
+    }
+
+    if (result.privacy_actions && result.privacy_actions.length > 0) {
+        $('privacySection').style.display = 'block';
+        $('privacyActions').innerHTML = result.privacy_actions.map(a => `<li>${escHtml(a)}</li>`).join('');
+    } else {
+        $('privacySection').style.display = 'none';
+    }
+
+    const mp = result.mapping_plan;
+    if (mp && mp.mappings && mp.mappings.length > 0) {
+        $('mappingSection').style.display = 'block';
+        $('mappingPlan').innerHTML = `
+            <p style="font-size:14px;margin-bottom:10px;">
+                目标表：<strong>${escHtml((mp.target_tables || []).join(', '))}</strong> &nbsp;|&nbsp;
+                映射数：<strong>${mp.mappings.length}</strong>
+            </p>
+            <div class="accordion">
+                <div class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>查看字段映射详情</span>
+                    <span class="chevron">▼</span>
+                </div>
+                <div class="accordion-body">
+                    <table class="mapping-table">
+                        <thead><tr><th>源文件</th><th>源字段</th><th>目标表</th><th>目标字段</th><th>规则</th><th>置信度</th></tr></thead>
+                        <tbody>${mp.mappings.map(m => `
+                            <tr>
+                                <td>${escHtml(m.source_file)}</td>
+                                <td>${escHtml((m.source_fields || []).join(', '))}</td>
+                                <td>${escHtml(m.target_table)}</td>
+                                <td>${escHtml(m.target_field)}</td>
+                                <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;">${escHtml(m.transform_rule || '')}</td>
+                                <td>
+                                    <div class="confidence-bar"><div class="confidence-bar-fill" style="width:${(m.confidence || 0) * 100}%;"></div></div>
+                                    <span style="font-size:11px;">${Math.round((m.confidence || 0) * 100)}%</span>
+                                </td>
+                            </tr>
+                        `).join('')}</tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else {
+        $('mappingSection').style.display = 'none';
+    }
+}
+
+function toggleAccordion(header) {
+    header.parentElement.classList.toggle('open');
+}
+
+/* ── Confirm Import ───────────────────────────────────────── */
+$('confirmImportBtn').addEventListener('click', confirmImport);
+
+async function confirmImport() {
+    $('confirmImportBtn').disabled = true;
+    $('dryRunError').classList.add('hidden');
+
+    try {
+        const resp = await fetch(`/api/v1/tasks/${formState.taskId}/import`, { method: 'POST' });
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || '导入请求失败');
+        }
+        formState.task = await resp.json();
+        $('importFill').style.width = '90%';
+        $('importStatus').textContent = '正在写入数据库...';
+        showStep(3);
+        startImportPolling();
+    } catch (err) {
+        $('dryRunError').textContent = '❌ ' + err.message;
+        $('dryRunError').classList.remove('hidden');
+        $('confirmImportBtn').disabled = false;
+    }
+}
+
+/* ── Import Polling ───────────────────────────────────────── */
+function startImportPolling() {
+    stopPolling();
+    formState.pollFailCount = 0;
+    importPoll();
+    formState.pollTimer = setInterval(importPoll, 2000);
+}
+
+async function importPoll() {
+    if (!formState.taskId) return;
+    try {
+        const resp = await fetch(`/api/v1/tasks/${formState.taskId}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        formState.task = await resp.json();
+        formState.pollFailCount = 0;
+
+        $('importFill').style.width = Math.max(formState.task.progress_pct || 90, 2) + '%';
+        $('importStatus').textContent = formState.task.current_step || '写入中...';
+
+        if (formState.task.status === 'completed') {
+            stopPolling();
+            showCompleted();
+        } else if (formState.task.status === 'failed') {
+            stopPolling();
+            $('importError').textContent = '❌ 导入失败：' + (formState.task.error_message || '未知错误');
+            $('importError').classList.remove('hidden');
+            $('importRetryRow').style.display = 'flex';
+            document.querySelector('#step-importing .spinner-container').style.display = 'none';
+        }
+    } catch (err) {
+        formState.pollFailCount++;
+        if (formState.pollFailCount >= 5) {
+            stopPolling();
+            $('importError').textContent = '❌ 连接中断，请检查网络后重试';
+            $('importError').classList.remove('hidden');
+            $('importRetryRow').style.display = 'flex';
+        }
+    }
+}
+
+/* ── Completed ────────────────────────────────────────────── */
+function showCompleted() {
+    const task = formState.task;
+    $('completedMeta').innerHTML = `
+        医院 <strong>${escHtml(task.hospital_name || '')}</strong> (${escHtml(task.hospital_code || '')})
+        的数据已成功导入。<br>共 ${task.file_count || 0} 个文件。
+    `;
+    $('exportBtn').href = `/api/v1/tasks/${formState.taskId}/export`;
+    showStep(4);
+}
+
+$('newImportBtn').addEventListener('click', resetToUpload);
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ══════════════════════════════════════════════════════════════
+   ─── CHAT LOGIC ─────────────────────────────────────────────
+   ══════════════════════════════════════════════════════════════ */
+let chatWs = null;
+let chatSessionId = null;
+let chatSelectedFiles = [];
+let chatReconnectTimer = null;
+let chatReconnectAttempts = 0;
+
+const chatArea = document.getElementById('chatArea');
+const chatMessageInput = document.getElementById('chatMessageInput');
+const chatSendBtn = document.getElementById('chatSendBtn');
+const chatFileInput = document.getElementById('chatFileInput');
+const chatFileList = document.getElementById('chatFileList');
+const chatLoading = document.getElementById('chatLoading');
+const chatStatus = document.getElementById('chatStatus');
+
+function updateChatStatus(state, color) {
+    chatStatus.innerHTML = `<span class="connection-status dot ${state}"></span>`;
+    chatStatus.title = state === 'connected' ? '已连接' : state === 'connecting' ? '连接中...' : '已断开';
+}
+
+function initChat() {
+    updateChatStatus('connecting');
+    initChatSession();
+}
+
+async function initChatSession() {
+    const savedSessionId = sessionStorage.getItem('chatSessionId');
+    if (savedSessionId) {
+        try {
+            const response = await fetch(`/api/v1/chat/sessions/${savedSessionId}`);
+            if (response.ok) {
+                const session = await response.json();
+                chatSessionId = savedSessionId;
+                restoreChatMessages(session.messages || []);
+                connectChatWebSocket();
+                return;
+            }
+        } catch (error) {
+            console.warn('Unable to restore chat session:', error);
+        }
+        sessionStorage.removeItem('chatSessionId');
+    }
+
+    try {
+        const response = await fetch('/api/v1/chat/sessions', { method: 'POST' });
+        const data = await response.json();
+        chatSessionId = data.session_id;
+        // Save to sessionStorage so the tab survives page-refresh
+        // (memory-based sessions don't survive server restart, so
+        //  we always create fresh — this is intended)
+        sessionStorage.setItem('chatSessionId', chatSessionId);
+        connectChatWebSocket();
+    } catch (error) {
+        console.error('Chat initialization error:', error);
+        addChatMessage('system', '连接失败，请刷新页面重试。');
+        updateChatStatus('disconnected');
+    }
+}
+
+function restoreChatMessages(messages) {
+    chatArea.replaceChildren();
+    messages.forEach(message => addChatMessage(message.role, message.content, message.metadata || {}));
+}
+
+function connectChatWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/api/v1/chat/ws/${chatSessionId}`;
+
+    chatWs = new WebSocket(wsUrl);
+
+    chatWs.onopen = function() {
+        console.log('Chat WebSocket connected');
+        chatReconnectAttempts = 0;
+        if (chatReconnectTimer) { clearTimeout(chatReconnectTimer); chatReconnectTimer = null; }
+        updateChatStatus('connected');
+    };
+
+    chatWs.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        handleChatMessage(data);
+    };
+
+    chatWs.onerror = function(error) {
+        console.error('Chat WebSocket error:', error);
+        updateChatStatus('disconnected');
+    };
+
+    chatWs.onclose = function() {
+        console.log('Chat WebSocket closed');
+        updateChatStatus('disconnected');
+        scheduleChatReconnect();
+    };
+}
+
+function scheduleChatReconnect() {
+    if (!chatSessionId || chatReconnectTimer || chatReconnectAttempts >= 5) return;
+    const delay = Math.min(1000 * (2 ** chatReconnectAttempts), 10000);
+    chatReconnectAttempts += 1;
+    chatReconnectTimer = setTimeout(() => {
+        chatReconnectTimer = null;
+        updateChatStatus('connecting');
+        connectChatWebSocket();
+    }, delay);
+}
+
+function handleChatMessage(data) {
+    if (data.type === 'message') {
+        addChatMessage(data.role, data.content, data.metadata);
+    } else if (data.type === 'complete') {
+        chatLoading.classList.remove('active');
+        chatSendBtn.disabled = false;
+    } else if (data.type === 'error') {
+        addChatMessage('error', data.content);
+        chatLoading.classList.remove('active');
+        chatSendBtn.disabled = false;
+    }
+}
+
+function addChatMessage(role, content, metadata = {}) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `chat-message ${role}`;
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'chat-message-content';
+    contentDiv.innerHTML = formatChatContent(content);
+    messageDiv.appendChild(contentDiv);
+    chatArea.appendChild(messageDiv);
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function formatChatContent(text) {
+    text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+    text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+    text = text.replace(/\n/g, '<br>');
+    return text;
+}
+
+async function sendChatMessage() {
+    const message = chatMessageInput.value.trim();
+    if (!message && chatSelectedFiles.length === 0) return;
+
+    if (!chatWs || chatWs.readyState !== WebSocket.OPEN) {
+        addChatMessage('system', '连接未建立，正在尝试重连...');
+        updateChatStatus('connecting');
+        try {
+            await initChatSession();
+            // Wait a bit for WS to connect
+            await sleep(1000);
+        } catch (e) {
+            addChatMessage('error', '重连失败，请刷新页面。');
+            return;
+        }
+        if (!chatWs || chatWs.readyState !== WebSocket.OPEN) {
+            addChatMessage('error', 'WebSocket 连接未就绪，请稍后再试。');
+            return;
+        }
+    }
+
+    if (message) {
+        addChatMessage('user', message);
+    }
+
+    const filesData = [];
+    for (const file of chatSelectedFiles) {
+        const base64 = await fileToBase64(file);
+        filesData.push({
+            name: file.name,
+            data: base64.split(',')[1]
+        });
+    }
+
+    chatWs.send(JSON.stringify({
+        type: 'message',
+        content: message || '(上传了文件)',
+        files: filesData.length > 0 ? filesData : undefined
+    }));
+
+    chatMessageInput.value = '';
+    chatMessageInput.style.height = 'auto';
+    chatSelectedFiles = [];
+    chatFileInput.value = '';
+    updateChatFileList();
+
+    chatLoading.classList.add('active');
+    chatSendBtn.disabled = true;
+}
+
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+function updateChatFileList() {
+    if (chatSelectedFiles.length === 0) {
+        chatFileList.innerHTML = '';
+        return;
+    }
+    chatFileList.innerHTML = chatSelectedFiles.map(f =>
+        `<span class="chat-file-item">${escHtml(f.name)} (${formatSize(f.size)})</span>`
+    ).join('');
+}
+
+// Chat event listeners
+chatSendBtn.addEventListener('click', sendChatMessage);
+
+chatMessageInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+    }
+});
+
+chatMessageInput.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+chatFileInput.addEventListener('change', function(e) {
+    chatSelectedFiles = Array.from(e.target.files);
+    updateChatFileList();
+});
+
+/* ══════════════════════════════════════════════════════════════
+   ─── FORM RESUME ON LOAD ────────────────────────────────────
+   ══════════════════════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', async () => {
+    // Check for ?tab=chat in URL (redirected from /chat)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('tab') === 'chat') {
+        switchTab('chat');
+        // Clean up URL without reloading
+        window.history.replaceState({}, '', '/');
+    }
+
+    const savedTaskId = sessionStorage.getItem('currentTaskId');
+    if (!savedTaskId) { showStep(0); return; }
+
+    try {
+        const resp = await fetch(`/api/v1/tasks/${savedTaskId}`);
+        if (!resp.ok) { sessionStorage.removeItem('currentTaskId'); showStep(0); return; }
+        const task = await resp.json();
+        formState.taskId = task.task_id;
+        formState.task = task;
+        $('taskMeta').innerHTML = renderTaskMeta(task);
+
+        switch (task.status) {
+            case 'uploading': case 'parsing': case 'building_inventory':
+            case 'analyzing': case 'generating_code': case 'validating':
+            case 'transforming': case 'privacy_check': case 'quality_check':
+                updateProgressUI(task);
+                showStep(1);
+                startPolling();
+                break;
+            case 'dry_run_ready':
+                updateProgressUI(task);
+                showStep(1);
+                await executeDryRun();
+                break;
+            case 'importing':
+                $('importFill').style.width = '90%';
+                $('importStatus').textContent = task.current_step || '写入中...';
+                showStep(3);
+                startImportPolling();
+                break;
+            case 'completed':
+                showCompleted();
+                break;
+            case 'failed': case 'cancelled':
+                sessionStorage.removeItem('currentTaskId');
+                $('uploadError').textContent = '⚠️ 上次任务失败/已取消：' + (task.error_message || '');
+                $('uploadError').classList.remove('hidden');
+                showStep(0);
+                break;
+            default:
+                showStep(0);
+        }
+    } catch (err) {
+        sessionStorage.removeItem('currentTaskId');
+        showStep(0);
+    }
+});
+</script>
+</body>
+</html>

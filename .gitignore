@@ -1,3 +1,6 @@
+# ========================
+# Python
+# ========================
 .venv/
 .envrc
 __pycache__/
@@ -5,12 +8,41 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+*.egg-info/
+dist/
+build/
+*.egg
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# ========================
+# Environment & Secrets
+# ========================
+.env
+.env.local
+.env.*.local
+
+# ========================
+# Sensitive Documents
+# ========================
+INTERVIEW_INTRO.md
+INTERVIEW_MINDMAP.md
+
+# ========================
+# Tests
+# ========================
+tests/
+
+# ========================
+# DVC
+# ========================
 .dvc/cache/
 .dvc/tmp/
 
+# ========================
+# Model
+# ========================
 model/*
 !model/.gitkeep
 !model/README.md
@@ -27,6 +59,9 @@ model/pretrain/*
 infer/checkpoint/
 infer/output/
 
+# ========================
+# Analysis & Data
+# ========================
 analysis/data/*
 !analysis/data/.gitkeep
 analysis/figures/*
@@ -44,6 +79,13 @@ data/splits/*
 !data/splits/README.md
 !data/splits/*.dvc
 
+# ========================
+# Runtime Data
+# ========================
+uploads/
+chroma_db/
+program_cache/
+demo_data/
 output/
 kernel_meta/
 train/logs/
@@ -51,7 +93,23 @@ train.log
 train_full.log
 nohup.out*
 
-# GMU hospital-specific ignores
+# ========================
+# GMU hospital-specific
+# ========================
 Hospitals/GMU/train/logs/
 Hospitals/GMU/output/*.log
 Hospitals/GMU/benchmark_gmu_sft*.png
+
+# ========================
+# IDE
+# ========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ========================
+# OS
+# ========================
+.DS_Store
+Thumbs.db
